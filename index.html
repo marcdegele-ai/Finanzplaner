@@ -245,7 +245,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.16</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1164,7 +1164,7 @@
     </div>
 
     <script>
-        const APP_VERSION = "v6.16";
+        const APP_VERSION = "v6.17";
         const creditorsData = [
             { id: 1, name: "Schulz & Partner", bank: "Hannoversche Volksbank", iban: "DE21 2519 0001 0782 4955 00", ref: "Mandant 27380", start: "2024-07", months: 40, rate: 50.00, total: 1975.41 },
             { id: 2, name: "EOS Deutscher Inkasso-Dienst", bank: "Postbank Giro", iban: "DE14 2001 0020 0387 4392 09", ref: "67772587401", start: "2024-06", months: 60, rate: 18.93, total: 1135.56 },
@@ -1187,6 +1187,9 @@
 
         let debtOverrides = {};
         try { debtOverrides = JSON.parse(localStorage.getItem('finanz_debt_overrides_local')) || {}; } catch(e) {}
+
+        let sparkontoOverrides = {};
+        try { sparkontoOverrides = JSON.parse(localStorage.getItem('finanz_sparkonto_overrides_local')) || {}; } catch(e) {}
 
         let rawEntries = null;
         try { rawEntries = JSON.parse(localStorage.getItem('finanz_entries_local')); } catch(e) { rawEntries = null; }
@@ -2417,6 +2420,7 @@ Regeln:
                 if (shouldSave('cash')) localStorage.setItem('finanz_cash_local', JSON.stringify(cashBreakdown));
                 if (shouldSave('haushalt')) localStorage.setItem('finanz_haushalt_local', JSON.stringify(haushaltItems));
                 if (shouldSave('debt')) localStorage.setItem('finanz_debt_overrides_local', JSON.stringify(debtOverrides));
+                if (shouldSave('sparkonto')) localStorage.setItem('finanz_sparkonto_overrides_local', JSON.stringify(sparkontoOverrides));
                 if (shouldSave('docs')) {
                     localStorage.setItem('finanz_dsstev_docs_local', JSON.stringify(dsstevDocs));
                     updateStorageQuotaDisplay();
@@ -2452,7 +2456,7 @@ Regeln:
 
         async function syncWithCloudNow(isBackground = false) {
             if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
-            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, lastUpdated: new Date().toISOString() };
+            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, sparkontoOverrides, dsstevDocs, lineupEvents, geminiApiKey, lastUpdated: new Date().toISOString() };
             try {
                 let headers = { "Content-Type": "application/json" };
                 if (cloudConfig.key) { 
@@ -2493,6 +2497,7 @@ Regeln:
                         if(remoteData.cashBreakdown) cashBreakdown = remoteData.cashBreakdown;
                         if(remoteData.haushaltItems) haushaltItems = remoteData.haushaltItems;
                         if(remoteData.debtOverrides) debtOverrides = remoteData.debtOverrides;
+                        if(remoteData.sparkontoOverrides) sparkontoOverrides = remoteData.sparkontoOverrides;
                         if(remoteData.dsstevDocs) dsstevDocs = remoteData.dsstevDocs;
                         if(remoteData.lineupEvents) lineupEvents = remoteData.lineupEvents;
                         if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
@@ -2548,7 +2553,7 @@ Regeln:
         }
 
         function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey }, null, 2));
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, sparkontoOverrides, dsstevDocs, lineupEvents, geminiApiKey }, null, 2));
             const dl = document.createElement('a'); dl.setAttribute("href", dataStr); dl.setAttribute("download", `Finanzplan_Backup.json`);
             document.body.appendChild(dl); dl.click(); dl.remove();
         }
@@ -2565,6 +2570,7 @@ Regeln:
                         if(p.urlaubeList) urlaubeList = p.urlaubeList; if(p.activeUrlaubGoalId) activeUrlaubGoalId = p.activeUrlaubGoalId;
                         if(p.cashBreakdown) cashBreakdown = p.cashBreakdown; if(p.haushaltItems) haushaltItems = p.haushaltItems;
                         if(p.debtOverrides) debtOverrides = p.debtOverrides;
+                        if(p.sparkontoOverrides) sparkontoOverrides = p.sparkontoOverrides;
                         if(p.dsstevDocs) dsstevDocs = p.dsstevDocs;
                         if(p.lineupEvents) lineupEvents = p.lineupEvents;
                         if(p.geminiApiKey) { geminiApiKey = p.geminiApiKey; updateGeminiKeyUI(); }
@@ -2575,16 +2581,18 @@ Regeln:
         }
 
         function clearAllExtraTransfersGlobally() {
-            if(!confirm('Wirklich alle manuellen Zuweisungen aller Monate löschen?')) return;
+            if(!confirm('Wirklich alle manuellen Zuweisungen & manuellen Sparkonto-Stände löschen?')) return;
             Object.keys(entries).forEach(m => { if(entries[m]) entries[m].extraTransfers = []; });
-            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); alert('Gelöscht! 🧹');
+            sparkontoOverrides = {};
+            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); alert('Alle manuellen Zuweisungen & Sparkonto-Überschreibungen gelöscht! 🧹');
         }
 
         function resetAllGoalStornosGlobally() {
-            if(!confirm('Möchtest du alle Ziel-Stornos und Enddaten zurücksetzen, sodass alle Sparziele wieder standardmäßig weiterlaufen?')) return;
+            if(!confirm('Möchtest du alle Ziel-Stornos, Enddaten und manuellen Sparkonto-Stände zurücksetzen, sodass alle Sparziele wieder standardmäßig weiterlaufen?')) return;
             goals.forEach(g => { g.endDate = null; });
             Object.keys(entries).forEach(m => { if(entries[m]) entries[m].extraTransfers = []; });
             transfersList = [];
+            sparkontoOverrides = {};
             saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); alert('Alles auf Standard zurückgesetzt! 🔄');
         }
 
@@ -3117,6 +3125,9 @@ Regeln:
 
         function getSavedAmountForGoalUpTo(goal, upto) {
             if(!goal) return 0;
+            if(sparkontoOverrides && sparkontoOverrides[goal.id] !== undefined && sparkontoOverrides[goal.id] !== null && sparkontoOverrides[goal.id] !== '') {
+                return Math.max(0, Math.round(parseFloat(sparkontoOverrides[goal.id]) * 100) / 100);
+            }
             if(goal.id === 'kassette') return parseFloat(goal.manualCurrent || 0);
             if(goal.id === 'freizeit') return 0;
 
@@ -3167,7 +3178,8 @@ Regeln:
             
             while (sim <= maxPlanningMonth) { monthList.push(sim); sim = getNextMonthKey(sim); }
 
-            let sum = goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : parseFloat(goal.manualOffset || goal.manualCurrent || 0);
+            const hasManualOverride = (sparkontoOverrides && sparkontoOverrides[goalId] !== undefined && sparkontoOverrides[goalId] !== null && sparkontoOverrides[goalId] !== '');
+            let sum = hasManualOverride ? parseFloat(sparkontoOverrides[goalId]) : (goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : parseFloat(goal.manualOffset || goal.manualCurrent || 0));
             let proj = sum, breakdown = [];
             const todayISO = getTodayLocalISO();
 
@@ -3219,11 +3231,15 @@ Regeln:
 
                 const monthlyNetWithoutEvents = add + transferDiff;
                 const netChange = monthlyNetWithoutEvents + plannedInSum - plannedOutSum;
-                proj += netChange; 
-                if(item.booked) {
-                    sum += netChange;
-                } else {
-                    sum += dueEventsNet;
+                if (!hasManualOverride || !item.booked) {
+                    proj += netChange;
+                }
+                if (!hasManualOverride) {
+                    if(item.booked) {
+                        sum += netChange;
+                    } else {
+                        sum += dueEventsNet;
+                    }
                 }
                 breakdown.push({ 
                     month: k, 
@@ -3615,10 +3631,19 @@ Regeln:
                                     const sign = netEv >= 0 ? '+' : '';
                                     return `<div style="margin-top:4px;"><span class="badge" style="background:var(--accent-orange-soft); color:var(--accent-orange);">📅 ${g.plannedEvents.length} geplant (${sign}${netEv.toFixed(0)} €)</span></div>`;
                                 })() : ''}
-                                <div class="history-sub" style="display:flex; justify-content:space-between; margin-top:6px; cursor:pointer;" onclick="openModal('${g.id}')">
-                                    <span>Stand: <strong class="sensitive-val">${cur.toFixed(2)} €</strong> ${hasTarget ? ('/ <span class="sensitive-val">' + targetVal.toFixed(2) + ' €</span>') : ''}</span>
-                                    <strong class="${pct < 0 ? 'val-red' : 'val-highlight'}" style="font-size:0.8rem;">${hasTarget ? pct.toFixed(0) + '%' : '♾️'}</strong>
+                                <div class="history-sub" style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:6px;" onclick="event.stopPropagation()">
+                                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                                        <span>Stand:</span>
+                                        <input type="number" step="0.01" class="sensitive-val" value="${cur.toFixed(2)}"
+                                            onchange="updateSparkontoOverride('${g.id}', this.value)"
+                                            style="width:86px; padding:3px 6px; font-size:0.78rem; font-weight:800; border-radius:6px; border:1.5px solid ${sparkontoOverrides[g.id] !== undefined ? 'var(--accent-orange)' : 'var(--border)'}; background:${sparkontoOverrides[g.id] !== undefined ? 'var(--accent-orange-soft)' : 'var(--card-bg)'}; color:var(--text-main);">
+                                        <span>€</span>
+                                        ${sparkontoOverrides[g.id] !== undefined ? `<button type="button" title="Manuellen Stand zurücksetzen" onclick="resetSparkontoOverride('${g.id}')" style="background:var(--accent-orange); color:#fff; border:none; border-radius:5px; padding:2px 6px; font-size:0.68rem; font-weight:bold; cursor:pointer;">↺</button>` : ''}
+                                        ${hasTarget ? ('<span style="font-size:0.72rem;">/ <span class="sensitive-val">' + targetVal.toFixed(2) + ' €</span></span>') : ''}
+                                    </div>
+                                    <strong class="${pct < 0 ? 'val-red' : 'val-highlight'}" style="font-size:0.8rem; cursor:pointer;" onclick="openModal('${g.id}')">${hasTarget ? pct.toFixed(0) + '%' : '♾️'}</strong>
                                 </div>
+                                ${sparkontoOverrides[g.id] !== undefined ? `<div style="font-size:0.65rem; color:var(--accent-orange); font-weight:700; margin-top:3px;">✏️ Manueller Kontostand aktiv</div>` : ''}
                                 ${hasTarget ? `<div class="progress-bar-container" style="cursor:pointer;" onclick="openModal('${g.id}')"><div class="progress-bar-fill" style="width:${Math.max(0, pct)}%;"></div></div>` : ''}
                             </div>
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.68rem; color:var(--text-sub);">
@@ -3632,6 +3657,27 @@ Regeln:
             populateManualDistributeDropdown();
             populateRestSplitDropdown();
             updateSubKontoDropdowns();
+        }
+
+        function updateSparkontoOverride(goalId, val) {
+            const num = parseFloat(String(val).replace(',', '.'));
+            if (!isNaN(num) && num >= 0) {
+                sparkontoOverrides[goalId] = Math.round(num * 100) / 100;
+            } else {
+                delete sparkontoOverrides[goalId];
+            }
+            saveLocally('sparkonto');
+            renderGoals();
+            renderHistory();
+            if (typeof renderUrlaubView === 'function') renderUrlaubView();
+        }
+
+        function resetSparkontoOverride(goalId) {
+            delete sparkontoOverrides[goalId];
+            saveLocally('sparkonto');
+            renderGoals();
+            renderHistory();
+            if (typeof renderUrlaubView === 'function') renderUrlaubView();
         }
 
         function updateLiveModalProjection() {
@@ -3684,7 +3730,11 @@ Regeln:
             g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
             g.endDate = document.getElementById('modalEndMonthInput').value || null;
             const cur = parseFloat(document.getElementById('modalCurrentInput').value);
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') g.manualOffset = cur; else g.manualCurrent = cur;
+            if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined && !isNaN(cur)) {
+                sparkontoOverrides[g.id] = Math.round(cur * 100) / 100;
+            } else {
+                if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') g.manualOffset = cur; else g.manualCurrent = cur;
+            }
             saveLocally(); renderGoals(); renderHistory(); closeModal();
         }
         function deleteCurrentModalGoal() {
@@ -3696,7 +3746,9 @@ Regeln:
         function addManualDepositToGoal() {
             const amt = parseFloat(document.getElementById('manualDepositAmount').value); if(isNaN(amt)||amt<=0) return alert('Bitte gültigen Betrag eingeben!');
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined) {
+                sparkontoOverrides[g.id] = Math.round(((parseFloat(sparkontoOverrides[g.id]) || 0) + amt) * 100) / 100;
+            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) + amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) + amt;
@@ -3707,7 +3759,9 @@ Regeln:
         function withdrawManualFromGoal() {
             const amt = parseFloat(document.getElementById('manualWithdrawAmount').value); if(isNaN(amt)||amt<=0) return alert('Bitte gültigen Betrag eingeben!');
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined) {
+                sparkontoOverrides[g.id] = Math.max(0, Math.round(((parseFloat(sparkontoOverrides[g.id]) || 0) - amt) * 100) / 100);
+            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) - amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) - amt;
