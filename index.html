@@ -3147,7 +3147,7 @@ Regeln:
                     (entries[k]?.extraTransfers || []).forEach(tr => { if(tr.targetId === goal.id) extra += parseFloat(tr.amount) || 0; });
 
                     if(goal.id === 'notfall') {
-                        sum += calc.notfallSparen + extra;
+                        sum += calc.notfallSparen + calc.sparzieleSumme + extra;
                     } else if(goal.type === 'giro_puffer') {
                         sum += calc.giroPuffer + extra;
                     } else {
@@ -3214,7 +3214,7 @@ Regeln:
 
                 if (!isTerminated) {
                     if (goal.id === 'notfall') {
-                        add = calc.notfallSparen;
+                        add = calc.notfallSparen + calc.sparzieleSumme;
                     } else if (goal.type === 'giro_puffer') {
                         add = calc.giroPuffer;
                     } else if (goal.id === 'kassette') {
@@ -3385,7 +3385,7 @@ Regeln:
                     else if (subKontenRunning[tr.targetId] !== undefined) subKontenRunning[tr.targetId] += tr.amount;
                 });
 
-                runningNotfall += calc.notfallSparen + extraN;
+                runningNotfall += calc.notfallSparen + calc.sparzieleSumme + extraN;
                 const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
                 runningKassette += calc.bargeldSparen;
 
