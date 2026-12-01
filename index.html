@@ -3187,8 +3187,27 @@ Regeln:
             if (overrideFixedRate !== null) fixedRate = parseFloat(overrideFixedRate) || 0;
             else if (goal.fixedMonthly !== undefined && goal.fixedMonthly !== null) fixedRate = parseFloat(String(goal.fixedMonthly).replace(',', '.')) || 0;
             
+            const activeM = getSelectedMonthKey();
+            const hasLiveForm = !!document.getElementById('gehaltInput');
+
             monthList.forEach(k => {
-                const item = getMonthDataOrFallback(k), calc = calculateValuesFor(item, k);
+                const item = (k === activeM && hasLiveForm)
+                    ? {
+                        gehalt: numOrDefault(document.getElementById('gehaltInput').value, 2300),
+                        bargeldEinnahme: numOrDefault(document.getElementById('bargeldEinnahmeInput').value, 0),
+                        items: typeof currentMonthItems !== 'undefined' ? currentMonthItems : [],
+                        pausedItems: typeof currentMonthPausedItems !== 'undefined' ? currentMonthPausedItems : [],
+                        bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0),
+                        taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200),
+                        giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
+                        restSplitMode: document.getElementById('restSplitModeInput')?.value || 'none',
+                        restSplitVal: numOrDefault(document.getElementById('restSplitValInput')?.value, 0),
+                        restSplitTargetId: document.getElementById('restSplitTargetSelect')?.value || 'sparkonto_main',
+                        booked: !!document.getElementById('gehaltBookedInput')?.checked,
+                        extraTransfers: (entries[k]?.extraTransfers) || []
+                      }
+                    : getMonthDataOrFallback(k);
+                const calc = calculateValuesFor(item, k);
                 let add = 0, isTerminated = false;
                 if (endLimitStr && k >= endLimitStr) isTerminated = true;
                 if (u && u.endDate && k >= u.endDate.slice(0, 7)) isTerminated = true;
