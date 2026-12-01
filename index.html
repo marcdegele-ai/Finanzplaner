@@ -319,7 +319,7 @@
                 <div class="grid">
                     <div class="input-group full">
                         <label>Monat auswählen</label>
-                        <input type="month" id="monthInput" value="2026-12" min="2026-12" onchange="syncMonthInput(this.value)">
+                        <input type="month" id="monthInput" value="2027-01" min="2027-01" onchange="syncMonthInput(this.value)">
                     </div>
 
                     <!-- SCHNELLWAHL-MONATSLEISTE MIT FIXEM AKTUELL-BUTTON -->
@@ -429,7 +429,7 @@
                 <div class="card-title">🏠 Haushaltsbuch</div>
                 <div class="input-group full" style="margin-bottom: 8px; background: var(--accent-soft); padding: 8px; border-radius: 8px;">
                     <label style="color: var(--accent); font-weight: bold;">Monat wählen:</label>
-                    <input type="month" id="hhMonthInput" min="2026-12" onchange="syncMonthInput(this.value)" style="font-weight:bold; color:var(--accent);">
+                    <input type="month" id="hhMonthInput" min="2027-01" onchange="syncMonthInput(this.value)" style="font-weight:bold; color:var(--accent);">
                 </div>
 
                 <!-- TAGES- & WOCHENBUDGET KALENDER-ANZEIGE -->
@@ -987,7 +987,7 @@
                         </div>
                         <div class="input-group" style="margin-bottom:0;">
                             <label>Geplanter Monat</label>
-                            <input type="month" id="debtOneTimeMonthInput" value="2026-12" onchange="renderSchuldenView()">
+                            <input type="month" id="debtOneTimeMonthInput" value="2027-01" onchange="renderSchuldenView()">
                         </div>
                         <div class="input-group full" style="margin-bottom:0;">
                             <label>Verteilungs-Strategie</label>
@@ -1197,11 +1197,11 @@
         let entries = {};
         if (rawEntries && typeof rawEntries === 'object') {
             Object.keys(rawEntries).forEach(k => {
-                if (k >= "2026-12") { entries[k] = rawEntries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; }
+                if (k >= "2027-01") { entries[k] = rawEntries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; }
             });
         }
         if (Object.keys(entries).length === 0) {
-            entries = { "2026-12": { gehalt: 2300, bargeldEinnahme: 0, items: [], pausedItems: [], bargeld: 0, taschengeld: 200, giroPuffer: 40, restSplitMode: 'none', restSplitVal: 0, restSplitTargetId: 'sparkonto_main', booked: false, extraTransfers: [], notes: '' } };
+            entries = { "2027-01": { gehalt: 2300, bargeldEinnahme: 0, items: [], pausedItems: [], bargeld: 0, taschengeld: 200, giroPuffer: 40, restSplitMode: 'none', restSplitVal: 0, restSplitTargetId: 'sparkonto_main', booked: false, extraTransfers: [], notes: '' } };
         }
 
         let goals = null;
@@ -1247,7 +1247,7 @@
         // ==========================================
         function getAnchorCurrentMonthKey() {
             const realNowMonth = new Date().toISOString().slice(0, 7);
-            return realNowMonth >= "2026-12" ? realNowMonth : "2026-12";
+            return realNowMonth >= "2027-01" ? realNowMonth : "2027-01";
         }
 
         // ==========================================
@@ -2488,7 +2488,7 @@ Regeln:
                     if (remoteData && (remoteData.entries || remoteData.goals || remoteData.lineupEvents)) {
                         if (remoteData.entries) {
                             entries = {}; 
-                            Object.keys(remoteData.entries).forEach(k => { if(k >= "2026-12") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
+                            Object.keys(remoteData.entries).forEach(k => { if(k >= "2027-01") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
                         }
                         if(remoteData.goals) goals = remoteData.goals;
                         if(remoteData.transfersList) transfersList = remoteData.transfersList;
@@ -2565,7 +2565,7 @@ Regeln:
                 reader.onload = (e) => {
                     try {
                         const p = JSON.parse(e.target.result);
-                        if(p.entries) { entries = {}; Object.keys(p.entries).forEach(k => { if(k >= "2026-12") { entries[k] = p.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } }); }
+                        if(p.entries) { entries = {}; Object.keys(p.entries).forEach(k => { if(k >= "2027-01") { entries[k] = p.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } }); }
                         if(p.goals) goals = p.goals; if(p.transfersList) transfersList = p.transfersList;
                         if(p.urlaubeList) urlaubeList = p.urlaubeList; if(p.activeUrlaubGoalId) activeUrlaubGoalId = p.activeUrlaubGoalId;
                         if(p.cashBreakdown) cashBreakdown = p.cashBreakdown; if(p.haushaltItems) haushaltItems = p.haushaltItems;
@@ -3173,7 +3173,7 @@ Regeln:
             let base = getSelectedMonthKey();
             let monthList = [];
             let sim = goal.startMonth && goal.startMonth < base ? goal.startMonth : base;
-            const currentYear = parseInt(base.split('-')[0]) || 2026;
+            const currentYear = parseInt(base.split('-')[0]) || 2027;
             const maxPlanningMonth = `${currentYear + 1}-12`;
             
             while (sim <= maxPlanningMonth) { monthList.push(sim); sim = getNextMonthKey(sim); }
