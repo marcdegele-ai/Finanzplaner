@@ -1191,6 +1191,24 @@
             </div>
             <div class="input-group" style="margin-bottom: 6px;"><input type="number" id="modalCurrentInput" style="display:none;"></div>
             
+            <div style="background:var(--accent-red-soft); border:1px solid var(--accent-red); padding:10px; border-radius:10px; margin-bottom:10px;">
+                <label style="color:var(--accent-red); font-weight:bold;">🗑️ Ziel ab Monat stoppen & Beträge verschieben</label>
+                <div style="font-size:0.7rem; color:var(--text-sub); margin-bottom:4px;">Stoppt die geplanten Raten ab dem gewählten Monat und trägt diese monatlich auf das Ziel ein.</div>
+                <div class="grid" style="gap:5px;">
+                    <div class="input-group full" style="margin-bottom:0;"><label style="font-size:0.68rem;">Stopp ab Monat:</label><input type="month" id="stornoMonthInput" value="2027-06" style="font-size:0.78rem; padding:5px;"></div>
+                    <div class="input-group full" style="margin-bottom:0;"><label style="font-size:0.68rem;">Geld schieben auf Ziel:</label><select id="stornoTargetSelect" style="font-size:0.78rem; padding:5px;"></select></div>
+                </div>
+                <button class="btn-secondary" style="background:var(--accent-red); color:#fff; width:100%; font-weight:bold; margin-top:6px;" onclick="executeGoalDissolutionAtMonth()">Ziel ab Monat stoppen & Beträge verschieben 🚀</button>
+            </div>
+
+            <div style="background:var(--accent-soft); padding:8px; border-radius:8px; margin-bottom:10px;">
+                <label style="color:var(--accent); font-weight:bold;">🔄 Sofort-Umbuchung</label>
+                <div class="grid" style="gap:5px; margin-top:3px;">
+                    <div class="input-group full" style="margin-bottom:0;"><select id="transferTargetSelect" style="font-size:0.78rem; padding:5px;"></select></div>
+                    <div class="input-group" style="margin-bottom:0;"><input type="number" id="transferAmountInput" placeholder="€" style="font-size:0.78rem; padding:5px;"></div>
+                    <div><button class="btn-secondary" style="background:var(--accent); color:#fff; width:100%; height:100%; font-weight:bold;" onclick="executeAccountTransfer()">Überweisen</button></div>
+                </div>
+            </div>
             <div style="background:var(--card-sub); padding:8px; border-radius:8px; margin-bottom:8px;">
                 <label style="color:var(--accent-green); font-weight:bold;">➕ Einzahlen</label>
                 <div style="display:flex; gap:5px; margin-top:3px;"><input type="number" id="manualDepositAmount" placeholder="€" style="flex:1; padding:8px; border-radius:8px; border:1px solid var(--border);"><button class="btn-secondary" style="background:var(--accent-green); color:#fff; font-weight:bold; padding:8px 14px; border:none; border-radius:8px; cursor:pointer;" onclick="addManualDepositToGoal()">Einzahlen ➕</button></div>
@@ -2812,11 +2830,67 @@ Regeln:
 
         function openCloudModal() { document.getElementById('cloudSyncUrlInput').value = cloudConfig.url || ''; document.getElementById('cloudSyncKeyInput').value = cloudConfig.key || ''; document.getElementById('cloudModal').classList.add('active'); }
         function closeCloudModal() { document.getElementById('cloudModal').classList.remove('active'); }
+        function normalizeCloudUrl(rawUrl, isPut = false) {
+            let u = (rawUrl || '').trim();
+            if (!u) return '';
+            if (u.includes('api.jsonbin.io')) {
+                u = u.replace(/\/latest\/?$/i, '');
+                if (!isPut) {
+                    u = u + '/latest';
+                }
+            }
+            return u;
+        }
+        function buildCloudHeaders(includeContentType = false) {
+            const headers = {};
+            if (includeContentType) headers["Content-Type"] = "application/json";
+            const key = (cloudConfig.key || '').trim();
+            if (key) {
+                const url = (cloudConfig.url || '').toLowerCase();
+                if (url.includes('jsonbin.io')) {
+                    if (key.startsWith('$2a$') || key.startsWith('$2b$')) {
+                        headers["X-Master-Key"] = key;
+                    } else {
+                        headers["X-Access-Key"] = key;
+                    }
+                } else {
+                    headers["X-Master-Key"] = key;
+                    headers["Authorization"] = "Bearer " + key;
+                }
+            }
+            return headers;
+        }
+        function buildCloudPayload(lightweight = false) {
+            const cleanHaushalt = lightweight
+                ? (haushaltItems || []).map(item => {
+                    const copy = { ...item };
+                    if (copy.receipt && copy.receipt.length > 500) delete copy.receipt;
+                    return copy;
+                })
+                : haushaltItems;
+            const cleanDocs = lightweight ? [] : dsstevDocs;
+            return {
+                appVersion: APP_VERSION,
+                entries,
+                goals,
+                transfersList,
+                urlaubeList,
+                activeUrlaubGoalId,
+                cashBreakdown,
+                haushaltItems: cleanHaushalt,
+                debtOverrides,
+                dsstevDocs: cleanDocs,
+                lineupEvents,
+                geminiApiKey,
+                defaultSavingsGoalId,
+                lastUpdated: new Date().toISOString()
+            };
+        }
         function saveCloudConfig() {
-            cloudConfig.url = document.getElementById('cloudSyncUrlInput').value.trim();
+            cloudConfig.url = normalizeCloudUrl(document.getElementById('cloudSyncUrlInput').value, true);
             cloudConfig.key = document.getElementById('cloudSyncKeyInput').value.trim();
             localStorage.setItem('finanz_cloud_config', JSON.stringify(cloudConfig));
-            closeCloudModal(); updateCloudStatusLabel(); alert('Gespeichert! ☁️'); syncWithCloudNow(false);
+            closeCloudModal(); updateCloudStatusLabel(); showToast('Cloud-Konfiguration gespeichert! ☁️'); syncWithCloudNow(false);
         }
         function updateCloudStatusLabel(state = null) {
             const el = document.getElementById('cloudStatusLabel') || document.querySelector('.cloud-status');
@@ -2845,18 +2919,31 @@ Regeln:
             if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
             if (!entries || Object.keys(entries).length === 0) return;
             updateCloudStatusLabel('syncing');
-            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
+            const putUrl = normalizeCloudUrl(cloudConfig.url, true);
+            const headers = buildCloudHeaders(true);
+            let payloadStr = JSON.stringify(buildCloudPayload(false));
+            let trimmedAttachments = false;
+            // JSONBin Free Limit ist 100 KB (102400 Bytes) -> bei > 92 KB automatisch große Belege/PDFs für die Cloud auslassen
+            if (putUrl.includes('jsonbin.io') && new Blob([payloadStr]).size > 92000) {
+                payloadStr = JSON.stringify(buildCloudPayload(true));
+                trimmedAttachments = true;
+            }
             try {
-                let headers = { "Content-Type": "application/json" };
-                if (cloudConfig.key) { 
-                    headers["X-Master-Key"] = cloudConfig.key; 
-                    headers["X-Access-Key"] = cloudConfig.key;
-                    headers["Authorization"] = "Bearer " + cloudConfig.key;
+                let res = await fetch(putUrl, { method: 'PUT', headers: headers, body: payloadStr });
+                if (!res.ok && !trimmedAttachments && (res.status === 413 || res.status === 400)) {
+                    payloadStr = JSON.stringify(buildCloudPayload(true));
+                    trimmedAttachments = true;
+                    res = await fetch(putUrl, { method: 'PUT', headers: headers, body: payloadStr });
                 }
-                const res = await fetch(cloudConfig.url, { method: 'PUT', headers: headers, body: JSON.stringify(payload) });
-                if (!res.ok) throw new Error('HTTP Status ' + res.status);
+                if (!res.ok) {
+                    let detail = '';
+                    try { const errJson = await res.json(); detail = errJson.message ? ' (' + errJson.message + ')' : ''; } catch(e) {}
+                    throw new Error('HTTP Status ' + res.status + detail);
+                }
                 updateCloudStatusLabel('ok');
-                if (!isBackground) showToast('Cloud Sync erfolgreich! 📤');
+                if (!isBackground) {
+                    showToast(trimmedAttachments ? 'Cloud Sync OK (Belege lokal belassen wegen 100KB-Limit) 📤' : 'Cloud Sync erfolgreich! 📤');
+                }
             } catch (err) { 
                 updateCloudStatusLabel('error');
                 if (!isBackground) alert('Cloud Sync Fehler: ' + err.message); 
@@ -2865,14 +2952,11 @@ Regeln:
 
         async function pullFromCloudNow(isSilent = false) {
             if (!cloudConfig.url) { if(!isSilent) openCloudModal(); return; }
+            updateCloudStatusLabel('syncing');
             try {
-                let headers = {};
-                if (cloudConfig.key) { 
-                    headers["X-Master-Key"] = cloudConfig.key; 
-                    headers["X-Access-Key"] = cloudConfig.key;
-                    headers["Authorization"] = "Bearer " + cloudConfig.key;
-                }
-                const response = await fetch(cloudConfig.url, { method: 'GET', headers: headers });
+                const getUrl = normalizeCloudUrl(cloudConfig.url, false);
+                const headers = buildCloudHeaders(false);
+                const response = await fetch(getUrl, { method: 'GET', headers: headers });
                 if (response.ok) {
                     const jsonRes = await response.json();
                     const remoteData = jsonRes.record ? jsonRes.record : jsonRes;
@@ -2886,18 +2970,30 @@ Regeln:
                         if(remoteData.urlaubeList) urlaubeList = remoteData.urlaubeList;
                         if(remoteData.activeUrlaubGoalId) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
                         if(remoteData.cashBreakdown) cashBreakdown = remoteData.cashBreakdown;
-                        if(remoteData.haushaltItems) haushaltItems = remoteData.haushaltItems;
+                        if(remoteData.haushaltItems) {
+                            const localReceipts = {};
+                            (haushaltItems || []).forEach(it => { if (it && it.id && it.receipt) localReceipts[it.id] = it.receipt; });
+                            haushaltItems = remoteData.haushaltItems.map(it => (!it.receipt && it.id && localReceipts[it.id]) ? { ...it, receipt: localReceipts[it.id] } : it);
+                        }
                         if(remoteData.debtOverrides) debtOverrides = remoteData.debtOverrides;
-                        if(remoteData.dsstevDocs) dsstevDocs = remoteData.dsstevDocs;
+                        if(remoteData.dsstevDocs && remoteData.dsstevDocs.length > 0) dsstevDocs = remoteData.dsstevDocs;
                         if(remoteData.lineupEvents) lineupEvents = remoteData.lineupEvents;
                         if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
                         if(remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
                         
                         saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
-                        if (!isSilent) alert('Daten erfolgreich aus der Cloud geladen! 📥');
+                        updateCloudStatusLabel('ok');
+                        if (!isSilent) showToast('Daten erfolgreich aus der Cloud geladen! 📥');
                     } else throw new Error('Ungültiges Datenformat in der Cloud.');
-                } else throw new Error('HTTP Status ' + response.status);
-            } catch (err) { if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message); }
+                } else {
+                    let detail = '';
+                    try { const errJson = await response.json(); detail = errJson.message ? ' (' + errJson.message + ')' : ''; } catch(e) {}
+                    throw new Error('HTTP Status ' + response.status + detail);
+                }
+            } catch (err) {
+                updateCloudStatusLabel('error');
+                if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message);
+            }
         }
 
         let calcVal = "0";
@@ -4242,9 +4338,9 @@ Regeln:
             const directInp = document.getElementById('modalDirectBalanceInput');
             if (directInp) directInp.value = cur.toFixed(2);
             
-            const sel = document.getElementById('transferTargetSelect'); if (sel) sel.innerHTML = '';
-            const stornoSel = document.getElementById('stornoTargetSelect'); if (stornoSel) stornoSel.innerHTML = '';
-            goals.forEach(x => { if(x.id !== gid) { if (sel) sel.add(new Option(x.name, x.id)); if (stornoSel) stornoSel.add(new Option(x.name, x.id)); } });
+            const sel = document.getElementById('transferTargetSelect'); sel.innerHTML = '';
+            const stornoSel = document.getElementById('stornoTargetSelect'); stornoSel.innerHTML = '';
+            goals.forEach(x => { if(x.id !== gid) { sel.add(new Option(x.name, x.id)); stornoSel.add(new Option(x.name, x.id)); } });
 
             const evDateInp = document.getElementById('plannedEventDateInput');
             if (evDateInp && !evDateInp.value) evDateInp.value = getSelectedMonthKey() + '-01';
