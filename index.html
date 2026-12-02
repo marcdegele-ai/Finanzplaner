@@ -1248,6 +1248,38 @@
             goals.forEach(g => { if (!['notfall', 'freizeit', 'kassette'].includes(g.id)) { if (g.fixedMonthly === undefined) g.fixedMonthly = 0; } });
         }
 
+const SYSTEM_SURPLUS_ID = 'sys_surplus';
+
+        function isSystemSurplusGoal(g) {
+            return !!g && (g.id === SYSTEM_SURPLUS_ID || g.isSystem === true);
+        }
+
+        function ensureSystemSurplusGoal() {
+            if (!Array.isArray(goals)) goals = [];
+            let sys = goals.find(g => isSystemSurplusGoal(g));
+            if (!sys) {
+                sys = {
+                    id: SYSTEM_SURPLUS_ID,
+                    name: "Restbetrag / Monatsüberschuss",
+                    target: 0,
+                    fixedMonthly: 0,
+                    manualCurrent: 0,
+                    manualOffset: 0,
+                    type: "system_surplus",
+                    isSystem: true,
+                    capAtTarget: false
+                };
+                goals.unshift(sys);
+            } else {
+                sys.id = SYSTEM_SURPLUS_ID;
+                sys.name = "Restbetrag / Monatsüberschuss";
+                sys.type = "system_surplus";
+                sys.isSystem = true;
+                goals = [sys, ...goals.filter(g => g !== sys)];
+            }
+        }
+        ensureSystemSurplusGoal();
+
         let transfersList = [];
         try { transfersList = JSON.parse(localStorage.getItem('finanz_transfers_local')) || []; } catch(e) { transfersList = []; }
 
@@ -2585,7 +2617,7 @@ Regeln:
                             entries = {}; 
                             Object.keys(remoteData.entries).forEach(k => { if(k >= "2026-12") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
                         }
-                        if(remoteData.goals) goals = remoteData.goals;
+                        if(remoteData.goals) { goals = remoteData.goals; ensureSystemSurplusGoal(); }
                         if(remoteData.transfersList) transfersList = remoteData.transfersList;
                         if(remoteData.urlaubeList) urlaubeList = remoteData.urlaubeList;
                         if(remoteData.activeUrlaubGoalId) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
@@ -2661,7 +2693,7 @@ Regeln:
                     try {
                         const p = JSON.parse(e.target.result);
                         if(p.entries) { entries = {}; Object.keys(p.entries).forEach(k => { if(k >= "2026-12") { entries[k] = p.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } }); }
-                        if(p.goals) goals = p.goals; if(p.transfersList) transfersList = p.transfersList;
+                        if(p.goals) { goals = p.goals; ensureSystemSurplusGoal(); } if(p.transfersList) transfersList = p.transfersList;
                         if(p.urlaubeList) urlaubeList = p.urlaubeList; if(p.activeUrlaubGoalId) activeUrlaubGoalId = p.activeUrlaubGoalId;
                         if(p.cashBreakdown) cashBreakdown = p.cashBreakdown; if(p.haushaltItems) haushaltItems = p.haushaltItems;
                         if(p.debtOverrides) debtOverrides = p.debtOverrides;
@@ -2844,7 +2876,7 @@ Regeln:
         }
 
         function getActiveDeductionsForGoal(goal, mKey) {
-            if (['notfall', 'freizeit', 'kassette'].includes(goal.id)) return 0;
+            if (['notfall', 'freizeit', 'kassette'].includes(goal.id) || isSystemSurplusGoal(goal)) return 0;
             if (goal.startMonth && mKey < goal.startMonth) return 0;
             if (goal.endDate && mKey >= goal.endDate) return 0;
             
@@ -3028,10 +3060,47 @@ Regeln:
             autoSaveLive();
         }
 
+        function getVariableExpensesTotalForMonth(mKey, item) {
+            const plannedShopping = (item && item.taschengeld !== undefined && !isNaN(parseFloat(item.taschengeld)))
+                ? parseFloat(item.taschengeld)
+                : 200;
+            let actualSpent = 0;
+            let actualIncome = 0;
+            (haushaltItems || []).forEach(hi => {
+                if (hi.date && hi.date.startsWith(mKey) && !hi.linkedTransferId) {
+                    const amt = parseFloat(hi.amount) || 0;
+                    if (hi.type === 'income') actualIncome += amt;
+                    else actualSpent += amt;
+                }
+            });
+            // Berücksichtigt geplantes Haushaltsbudget bzw. höhere tatsächliche variable Ausgaben abzgl. Haushalts-Einnahmen
+            const effectiveVar = Math.max(plannedShopping, actualSpent) - actualIncome;
+            return Math.max(0, Math.round(effectiveVar * 100) / 100);
+        }
+
+        function getMonthlySurplusFor(mKey, itemOverride = null) {
+            const activeMonth = mKey || getSelectedMonthKey();
+            const item = itemOverride || getMonthDataOrFallback(activeMonth);
+            if (!item) return 0;
+
+            const fix = getTotalFixForMonthData(item);
+            const gehaltVal = item.gehalt !== undefined ? parseFloat(item.gehalt) : 2300;
+            const einnahmen = (isNaN(gehaltVal) ? 2300 : gehaltVal) + (parseFloat(item.bargeldEinnahme) || 0);
+            const netto = einnahmen - fix;
+
+            const varAusgaben = getVariableExpensesTotalForMonth(activeMonth, item);
+            const giroPuffer = (item.giroPuffer !== undefined && !isNaN(parseFloat(item.giroPuffer))) ? parseFloat(item.giroPuffer) : 40;
+            const sparzieleSumme = getTotalGoalDeductionsForMonth(activeMonth, item);
+            const bargeldSparen = parseFloat(item.bargeld) || 0;
+
+            const rest = netto - varAusgaben - giroPuffer - sparzieleSumme - bargeldSparen;
+            return Math.max(0, Math.round(rest * 100) / 100);
+        }
+
         function getTotalGoalDeductionsForMonth(mKey, monthData) {
             let total = 0;
             (goals || []).forEach(g => {
-                if (g.id === 'notfall' || g.type === 'giro_puffer') return;
+                if (g.id === 'notfall' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) return;
                 let extra = 0;
                 (monthData?.extraTransfers || []).forEach(tr => {
                     if (tr.targetId === g.id && !tr.fromHaushaltRest) extra += parseFloat(tr.amount) || 0;
@@ -3131,6 +3200,13 @@ Regeln:
             
             goals.forEach(g => {
                 if(g.id === 'notfall' || g.type === 'giro_puffer') return;
+                if (isSystemSurplusGoal(g)) {
+                    const autoSurplus = getMonthlySurplusFor(m, item);
+                    if (autoSurplus > 0) {
+                        container.innerHTML += `<div class="stat-row sub-row"><span>💰 ${g.name} (Auto-Überschuss)</span><span class="val-highlight">+${autoSurplus.toFixed(2)} €</span></div>`;
+                    }
+                    return;
+                }
                 let share = getActiveDeductionsForGoal(g, m);
                 let extraShare = 0, extraId = null;
                 (monthData.extraTransfers || []).forEach(tr => { 
@@ -3247,14 +3323,16 @@ Regeln:
                 } 
             });
 
-            let sum = (parseFloat(goal.manualOffset) || 0) + (['notfall', 'freizeit', 'kassette'].includes(goal.id) || goal.type === 'notfall_sub' || goal.type === 'giro_puffer' ? 0 : (parseFloat(goal.manualCurrent) || 0));
+            let sum = (parseFloat(goal.manualOffset) || 0) + (['notfall', 'freizeit', 'kassette'].includes(goal.id) || goal.type === 'notfall_sub' || goal.type === 'giro_puffer' || isSystemSurplusGoal(goal) ? 0 : (parseFloat(goal.manualCurrent) || 0));
             Object.keys(entries || {}).sort().forEach(k => {
                 if(k <= upto && entries[k]?.booked) {
                     let calc = calculateValuesFor(entries[k], k);
                     let extra = 0;
                     (entries[k]?.extraTransfers || []).forEach(tr => { if(tr.targetId === goal.id) extra += parseFloat(tr.amount) || 0; });
 
-                    if(goal.id === 'notfall') {
+                    if (isSystemSurplusGoal(goal)) {
+                        sum += getMonthlySurplusFor(k, entries[k]) + extra;
+                    } else if(goal.id === 'notfall') {
                         sum += calc.notfallSparen + extra;
                     } else if(goal.type === 'giro_puffer') {
                         sum += calc.giroPuffer + extra;
@@ -3304,7 +3382,9 @@ Regeln:
                     let extra = 0;
                     (item.extraTransfers || []).forEach(tr => { if (tr.targetId === goalId) extra += parseFloat(tr.amount) || 0; });
 
-                    if (goal.id === 'notfall') {
+                    if (isSystemSurplusGoal(goal)) {
+                        add = getMonthlySurplusFor(k, item) + extra;
+                    } else if (goal.id === 'notfall') {
                         add = calc.notfallSparen + extra;
                     } else if (goal.type === 'giro_puffer') {
                         add = calc.giroPuffer + extra;
@@ -3499,7 +3579,9 @@ Regeln:
                 let giroPufferApplied = false;
                 goals.forEach(g => {
                     if(g.id !== 'notfall' && g.id !== 'kassette' && g.id !== 'freizeit' && subKontenRunning[g.id] !== undefined) {
-                        if(g.type === 'giro_puffer') {
+                        if (isSystemSurplusGoal(g)) {
+                            subKontenRunning[g.id] += getMonthlySurplusFor(k, item);
+                        } else if(g.type === 'giro_puffer') {
                             if(!giroPufferApplied && calc.giroPuffer > 0) {
                                 subKontenRunning[g.id] += calc.giroPuffer;
                                 giroPufferApplied = true;
@@ -3702,6 +3784,7 @@ Regeln:
         }
 
         function getGoalIcon(g) {
+            if (isSystemSurplusGoal(g)) return '💰';
             if (g.id === 'notfall' || g.type === 'notfall_sub') return '🛡️';
             if (g.type === 'giro_puffer') return '🏦';
             if (g.id === 'kassette') return '🪙';
@@ -3726,9 +3809,13 @@ Regeln:
                     const isCompleted = hasTarget && pct >= 100;
                     const isSub = g.type === 'notfall_sub';
                     const isGiroPuffer = g.type === 'giro_puffer';
+                    const isSys = isSystemSurplusGoal(g);
                     const icon = getGoalIcon(g);
+                    const currentMonthSurplus = isSys ? getMonthlySurplusFor(selMonth) : 0;
 
-                    let reachText = "Endlos-Sparziel ♾️";
+                    let reachText = isSys
+                        ? `Auto-Überschuss (${selMonth}): +${currentMonthSurplus.toFixed(2)} €`
+                        : "Endlos-Sparziel ♾️";
                     if (hasTarget) {
                         if (isCompleted) reachText = "Erreicht! 🎉";
                         else if (g.fixedMonthly > 0) {
@@ -3740,14 +3827,17 @@ Regeln:
                     }
                     
                     return `
-                        <div class="goal-card-box" style="${isSub ? 'border-left: 4px solid var(--accent-green);' : (isGiroPuffer ? 'border-left: 4px solid var(--accent);' : '')}">
+                        <div class="goal-card-box" style="${isSys ? 'border-left: 4px solid var(--accent-green); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);' : (isSub ? 'border-left: 4px solid var(--accent-green);' : (isGiroPuffer ? 'border-left: 4px solid var(--accent);' : ''))}">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('${g.id}')">
                                     <div>
                                         <span class="history-date">${icon} ${g.name}</span>
                                         ${isCompleted ? '<span class="badge" style="background:#fef3c7; color:#d97706;">👑 100%</span>' : ''}
                                     </div>
-                                    <span style="font-size:0.7rem; color:var(--accent-red); cursor:pointer;" onclick="event.stopPropagation(); deleteGoalDirect(${idx})">🗑️</span>
+                                    ${isSys
+                                        ? '<span class="badge" style="background:#dcfce7; color:#15803d; font-size:0.65rem;">🔒 System-Konto</span>'
+                                        : `<span style="font-size:0.7rem; color:var(--accent-red); cursor:pointer;" onclick="event.stopPropagation(); deleteGoalDirect(${idx})">🗑️</span>`
+                                    }
                                 </div>
                                 ${(() => {
                                     const projInfo = getGoalData(g.id);
@@ -3791,7 +3881,7 @@ Regeln:
             const tempRate = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
             const tempEndMonth = document.getElementById('modalEndMonthInput').value || null;
             const cur = getSavedAmountForGoalUpTo(g, getSelectedMonthKey());
-            const data = getGoalData(currentModalGoalId, tempRate, tempEndMonth);
+            const data = getGoalData(currentModalGoalId, isSystemSurplusGoal(g) ? null : tempRate, tempEndMonth);
 
             document.getElementById('modalCurrentInputDisplay').innerText = cur.toFixed(2) + ' €';
             document.getElementById('modalPlannedStandDisplay').innerText = data.projectedTotal.toFixed(2) + ' €';
@@ -3824,10 +3914,16 @@ Regeln:
 
         function openModal(gid) {
             currentModalGoalId = gid; const g = goals.find(x => x.id === gid); if(!g) return;
-            document.getElementById('modalTitle').innerText = g.name;
+            const isSys = isSystemSurplusGoal(g);
+            document.getElementById('modalTitle').innerText = isSys ? `💰 ${g.name} (System-Sparkonto)` : g.name;
             document.getElementById('modalTargetInput').value = g.target || '';
-            document.getElementById('modalFixedMonthlyInput').value = g.fixedMonthly || '';
+            const fixedInp = document.getElementById('modalFixedMonthlyInput');
+            fixedInp.value = isSys ? getMonthlySurplusFor(getSelectedMonthKey()) : (g.fixedMonthly || '');
+            fixedInp.disabled = isSys;
+            fixedInp.title = isSys ? 'Wird automatisch aus dem monatlichen Überschuss berechnet' : '';
             document.getElementById('modalEndMonthInput').value = g.endDate || '';
+            const delModalBtn = document.querySelector('#goalModal button[onclick="deleteCurrentModalGoal()"]');
+            if (delModalBtn) delModalBtn.style.display = isSys ? 'none' : 'block';
             
             const cur = getSavedAmountForGoalUpTo(g, getSelectedMonthKey());
             document.getElementById('modalCurrentInputDisplay').innerText = cur.toFixed(2) + ' €';
@@ -3850,19 +3946,25 @@ Regeln:
             g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
             g.endDate = document.getElementById('modalEndMonthInput').value || null;
             const cur = parseFloat(document.getElementById('modalCurrentInput').value);
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') g.manualOffset = cur; else g.manualCurrent = cur;
+            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) g.manualOffset = cur; else g.manualCurrent = cur;
             saveLocally(); renderGoals(); renderHistory(); closeModal();
         }
         function deleteCurrentModalGoal() {
-            if(['notfall','freizeit','kassette'].includes(currentModalGoalId)) return alert('Systemziel!');
+            if(['notfall','freizeit','kassette', SYSTEM_SURPLUS_ID].includes(currentModalGoalId)) return alert('Systemziel kann nicht gelöscht werden!');
             if(confirm('Löschen?')) { goals = goals.filter(x => x.id !== currentModalGoalId); saveLocally(); renderGoals(); renderHistory(); closeModal(); }
         }
-        function deleteGoalDirect(idx) { goals.splice(idx,1); saveLocally(); renderGoals(); renderHistory(); }
+        function deleteGoalDirect(idx) {
+            const g = goals[idx];
+            if (!g || ['notfall','freizeit','kassette', SYSTEM_SURPLUS_ID].includes(g.id) || isSystemSurplusGoal(g)) {
+                return alert('Systemziel kann nicht gelöscht werden!');
+            }
+            goals.splice(idx,1); saveLocally(); renderGoals(); renderHistory();
+        }
 
         function addManualDepositToGoal() {
             const amt = parseFloat(document.getElementById('manualDepositAmount').value); if(isNaN(amt)||amt<=0) return alert('Bitte gültigen Betrag eingeben!');
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) + amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) + amt;
@@ -3873,7 +3975,7 @@ Regeln:
         function withdrawManualFromGoal() {
             const amt = parseFloat(document.getElementById('manualWithdrawAmount').value); if(isNaN(amt)||amt<=0) return alert('Bitte gültigen Betrag eingeben!');
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) - amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) - amt;
