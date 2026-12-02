@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.23</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.24</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <button type="button" class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</button>
@@ -1316,7 +1316,10 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.23";
+        const APP_VERSION = "v6.24";
+
+        let cloudConfig = { url: '', key: '' };
+        try { const cc = JSON.parse(localStorage.getItem('finanz_cloud_config')); if (cc && typeof cc === 'object') cloudConfig = { url: cc.url || '', key: cc.key || '' }; } catch(e) {}
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -1530,8 +1533,7 @@
         let dsstevDocs = [];
         try { dsstevDocs = JSON.parse(localStorage.getItem('finanz_dsstev_docs_local')) || []; } catch(e) { dsstevDocs = []; }
 
-        let cloudConfig = { url: '', key: '' };
-        try { const cc = JSON.parse(localStorage.getItem('finanz_cloud_config')); if(cc) cloudConfig = cc; } catch(e) {}
+
 
         let defaultSavingsGoalId = localStorage.getItem('finanz_default_savings_goal') || SYSTEM_SURPLUS_ID;
         if (!goals.some(g => g.id === defaultSavingsGoalId)) {
