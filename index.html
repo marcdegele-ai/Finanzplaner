@@ -234,6 +234,83 @@
             70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
+
+        /* Optik-Feinschliff v6.18 */
+        header h1 {
+            background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card {
+            transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .card:hover {
+            box-shadow: var(--shadow-md);
+        }
+        .kpi-card {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: var(--shadow-sm);
+        }
+        .kpi-card:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-md);
+        }
+        .btn-add {
+            background: linear-gradient(135deg, var(--accent) 0%, #0369a1 100%);
+            transition: transform 0.12s ease, box-shadow 0.15s ease, filter 0.15s ease;
+        }
+        .btn-add:hover { filter: brightness(1.05); }
+        .btn-add:active { transform: scale(0.985); }
+        .btn-secondary {
+            transition: background-color 0.15s ease, transform 0.1s ease;
+        }
+        .btn-secondary:active { transform: scale(0.97); }
+        .tab-bar {
+            position: sticky;
+            top: 6px;
+            z-index: 40;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-sm);
+        }
+        .history-item {
+            transition: transform 0.12s ease, border-color 0.15s ease;
+        }
+        .history-item:hover {
+            border-color: var(--accent);
+        }
+        .month-table tbody tr {
+            transition: background-color 0.12s ease;
+        }
+        .month-table tbody tr:hover {
+            background-color: var(--accent-soft);
+        }
+        .toast-banner {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 10px 16px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            z-index: 999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            max-width: 92vw;
+            text-align: center;
+        }
+        .toast-banner.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body>
@@ -245,10 +322,10 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.18</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
-                <span class="cloud-status" onclick="openCloudModal()">⚡ Cloud-Sync</span>
+                <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
                 <span id="lastUpdateDisplay" style="color:var(--text-sub);">Stand: Nie</span>
                 <div style="display:flex; gap:4px;">
                     <button class="btn-secondary" style="padding: 3px 6px; font-size:0.68rem;" onclick="exportBackupJSON()">💾 Backup</button>
@@ -532,9 +609,10 @@
             </div>
 
             <div class="card" style="border: 1.5px solid var(--accent-red); background: var(--accent-red-soft);">
-                <div class="card-title" style="color:var(--accent-red);"><span>🧹 Datenbereinigung</span></div>
+                <div class="card-title" style="color:var(--accent-red);"><span>🧹 Datenbereinigung & Sicherheits-Undo</span></div>
                 <button class="btn-secondary" style="background:var(--card-bg); color:var(--accent-red); width:100%; font-weight:bold; padding:8px; margin-bottom:8px;" onclick="clearAllExtraTransfersGlobally()">Alle manuellen Zuweisungen löschen</button>
-                <button class="btn-secondary" style="background:var(--accent-red); color:#fff; border:none; width:100%; font-weight:bold; padding:8px;" onclick="resetAllGoalStornosGlobally()">🔄 Alles auf Standard zurücksetzen (Stornos aufheben)</button>
+                <button class="btn-secondary" style="background:var(--accent-red); color:#fff; border:none; width:100%; font-weight:bold; padding:8px; margin-bottom:8px;" onclick="resetAllGoalStornosGlobally()">🔄 Alles auf Standard zurücksetzen (Stornos aufheben)</button>
+                <button class="btn-secondary" id="restoreSafetySnapshotBtn" style="background:var(--card-bg); color:var(--accent-green); border:1px solid var(--accent-green); width:100%; font-weight:bold; padding:8px; display:none;" onclick="restoreSafetySnapshot()">↩️ Letzten Zustand vor Massenaktion wiederherstellen</button>
             </div>
 
             <div class="card">
@@ -551,9 +629,23 @@
                             <option value="🎉 Freizeit">🎉 Freizeit</option>
                             <option value="💡 Haushalt">💡 Haushalt</option>
                             <option value="📦 Sonstiges">📦 Sonstiges</option>
+                            <option value="💵 Bar">💵 Bar</option>
+                            <option value="🎁 Geschenk">🎁 Geschenk</option>
+                            <option value="🔄 Rückerstattung">🔄 Rückerstattung</option>
                         </select>
                     </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <select id="hhFilterTypeSelect" onchange="renderHaushaltView()">
+                            <option value="">Alle Buchungen (Ein & Aus)</option>
+                            <option value="expense">🔴 Nur Ausgaben</option>
+                            <option value="income">🟢 Nur Einnahmen</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0; display:flex; justify-content:flex-end;">
+                        <button type="button" class="btn-secondary" style="height:100%; width:100%;" onclick="resetHaushaltFilters()">Filter zurücksetzen ✖️</button>
+                    </div>
                 </div>
+                <div id="hhFilteredSummaryBar" style="display:none; font-size:0.73rem; font-weight:700; color:var(--accent); background:var(--accent-soft); padding:6px 10px; border-radius:8px; margin-bottom:8px; justify-content:space-between;"></div>
                 <div class="history-list" id="HHList"></div>
             </div>
         </div>
@@ -803,8 +895,9 @@
                             <option value="Bamboleo">🎶 Bamboleo</option>
                         </select>
                     </div>
-                    <div class="input-group" style="margin-bottom:0;">
+                    <div class="input-group" style="margin-bottom:0; display:flex; gap:4px;">
                         <input type="text" id="lineupSearchInput" placeholder="🔍 Künstler suchen..." oninput="renderLineupView()">
+                        <button type="button" class="btn-secondary" title="Filter zurücksetzen" onclick="resetLineupFilters()">✖️</button>
                     </div>
                 </div>
                 <div class="history-list" id="lineupUpcomingList"></div>
@@ -855,6 +948,24 @@
             </div>
             <div class="card">
                 <div class="card-title">📊 Tages-Umschläge & Dynamische Anpassung</div>
+                <div class="kpi-grid" style="margin-bottom:10px;">
+                    <div class="kpi-card" style="background:var(--accent-red-soft);">
+                        <div class="kpi-label" style="color:var(--accent-red);">Fixkosten Urlaub</div>
+                        <div class="kpi-val" id="uKpiFixSum" style="color:var(--accent-red); font-size:0.98rem;">0,00 €</div>
+                    </div>
+                    <div class="kpi-card" style="background:var(--accent-soft);">
+                        <div class="kpi-label" style="color:var(--accent);">Tagesbudget Netto</div>
+                        <div class="kpi-val" id="uKpiNetBudget" style="color:var(--accent); font-size:0.98rem;">0,00 €</div>
+                    </div>
+                    <div class="kpi-card" style="background:var(--accent-orange-soft);">
+                        <div class="kpi-label" style="color:var(--accent-orange);">Bisher Ausgegeben</div>
+                        <div class="kpi-val" id="uKpiActualSum" style="color:var(--accent-orange); font-size:0.98rem;">0,00 €</div>
+                    </div>
+                    <div class="kpi-card" style="background:var(--accent-green-soft);">
+                        <div class="kpi-label" style="color:var(--accent-green);">Resturlaubs-Kasse</div>
+                        <div class="kpi-val" id="uKpiRemainingSum" style="color:var(--accent-green); font-size:0.98rem;">0,00 €</div>
+                    </div>
+                </div>
                 <div class="table-wrapper">
                     <table class="month-table">
                         <thead><tr><th>Tag</th><th>Basis</th><th>Bonus (+/-)</th><th>Verf.</th><th>Ist-Ausgabe</th><th>Rest</th></tr></thead>
@@ -1042,12 +1153,13 @@
 
     <!-- MODALE -->
     <div id="expenseModal" class="modal"><div class="modal-content"><div class="card-title">Fixkosten (<span id="modalExpMonth">-</span>)</div><div class="grid" style="gap: 6px; margin-bottom: 10px;"><div class="input-group full"><label>Name</label><input type="text" id="expName"></div><div class="input-group"><label>€</label><input type="number" id="expAmount"></div><div class="input-group"><label>Art</label><select id="expType" onchange="toggleEndDateInput()"><option value="dauer">Dauer</option><option value="einmalig">Einmalig</option></select></div><div class="input-group full" id="endDateGroup"><label>Bis Monat (Vertragsende)</label><input type="month" id="expEndDate"></div><div class="input-group full"><button class="btn-add" onclick="addExpenseItem()">Hinzufügen</button></div></div><div class="history-list" id="expenseItemsList" style="margin-bottom: 10px;"></div><div class="stat-row" style="font-weight: bold; margin-bottom: 10px;"><span>Summe:</span><span id="modalExpTotal" class="val-red">0,00 €</span></div><button class="btn-add" onclick="closeExpenseModal()">Fertig</button></div></div>
-    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;">Überspringen</button></div></div>
+    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
     <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync</div><div class="input-group" style="margin-bottom: 6px;"><label>URL:</label><input type="text" id="cloudSyncUrlInput"></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key:</label><input type="password" id="cloudSyncKeyInput"></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Laden (Pull)</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">Speichern (Push)</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
     
     <div id="goalModal" class="modal">
         <div class="modal-content">
             <div class="card-title" id="modalTitle">Ziel-Details</div>
+            <div class="input-group" id="modalNameGroup" style="margin-bottom: 6px;"><label>Name des Ziels / Unterkontos:</label><input type="text" id="modalNameInput"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Zielbetrag (€) (0 = Endlos):</label><input type="number" id="modalTargetInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Dauerauftrag (€/Mo):</label><input type="number" id="modalFixedMonthlyInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>End-Monat:</label><input type="month" id="modalEndMonthInput" onchange="updateLiveModalProjection()"></div>
@@ -1194,8 +1306,102 @@
         </div>
     </div>
 
+    <div id="toastBanner" class="toast-banner"></div>
+
     <script>
-        const APP_VERSION = "v6.17";
+        const APP_VERSION = "v6.18";
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function getTodayLocalISO() {
+            const d = new Date();
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        function getTomorrowLocalISO() {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
+        }
+
+        let toastTimer = null;
+        function showToast(msg, duration = 2600) {
+            const el = document.getElementById('toastBanner');
+            if (!el) return;
+            el.innerText = msg;
+            el.classList.add('show');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.remove('show'), duration);
+        }
+
+        function createSafetySnapshot(reason = '') {
+            try {
+                const snap = {
+                    reason,
+                    timestamp: new Date().toISOString(),
+                    entries,
+                    goals,
+                    transfersList,
+                    urlaubeList,
+                    activeUrlaubGoalId,
+                    cashBreakdown,
+                    haushaltItems,
+                    debtOverrides,
+                    lineupEvents,
+                    defaultSavingsGoalId
+                };
+                localStorage.setItem('finanz_safety_snapshot_v1', JSON.stringify(snap));
+                updateSafetySnapshotBtn();
+            } catch (e) {}
+        }
+
+        function updateSafetySnapshotBtn() {
+            const btn = document.getElementById('restoreSafetySnapshotBtn');
+            if (!btn) return;
+            const raw = localStorage.getItem('finanz_safety_snapshot_v1');
+            btn.style.display = raw ? 'block' : 'none';
+        }
+
+        function restoreSafetySnapshot() {
+            const raw = localStorage.getItem('finanz_safety_snapshot_v1');
+            if (!raw) return showToast('Kein Sicherungs-Snapshot vorhanden.');
+            if (!confirm('Möchtest du den Zustand direkt vor der letzten Massenaktion wiederherstellen?')) return;
+            try {
+                const snap = JSON.parse(raw);
+                if (snap.entries) entries = snap.entries;
+                if (snap.goals) { goals = snap.goals; ensureSystemSurplusGoal(); }
+                if (snap.transfersList) transfersList = snap.transfersList;
+                if (snap.urlaubeList) urlaubeList = snap.urlaubeList;
+                if (snap.activeUrlaubGoalId !== undefined) activeUrlaubGoalId = snap.activeUrlaubGoalId;
+                if (snap.cashBreakdown) cashBreakdown = snap.cashBreakdown;
+                if (snap.haushaltItems) haushaltItems = snap.haushaltItems;
+                if (snap.debtOverrides) debtOverrides = snap.debtOverrides;
+                if (snap.lineupEvents) lineupEvents = snap.lineupEvents;
+                if (snap.defaultSavingsGoalId) defaultSavingsGoalId = snap.defaultSavingsGoalId;
+                saveLocally('all');
+                loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView();
+                checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns();
+                renderSchuldenView(); renderLineupView(); populateRestSplitDropdown();
+                showToast('Zustand erfolgreich wiederhergestellt! ↩️');
+            } catch (e) {
+                alert('Fehler beim Wiederherstellen: ' + e.message);
+            }
+        }
+
         const creditorsData = [
             { id: 1, name: "Schulz & Partner", bank: "Hannoversche Volksbank", iban: "DE21 2519 0001 0782 4955 00", ref: "Mandant 27380", start: "2024-07", months: 40, rate: 50.00, total: 1975.41 },
             { id: 2, name: "EOS Deutscher Inkasso-Dienst", bank: "Postbank Giro", iban: "DE14 2001 0020 0387 4392 09", ref: "67772587401", start: "2024-06", months: 60, rate: 18.93, total: 1135.56 },
@@ -1310,7 +1516,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
         // AKTUELLER ANKER-MONAT (FÜR SCHNELL-RÜCKSPRUNG)
         // ==========================================
         function getAnchorCurrentMonthKey() {
-            const realNowMonth = new Date().toISOString().slice(0, 7);
+            const realNowMonth = getTodayLocalISO().slice(0, 7);
             return realNowMonth >= "2026-12" ? realNowMonth : "2026-12";
         }
 
@@ -1393,7 +1599,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
             if(hhInput) hhInput.value = startAnchor;
             if(hhDate) hhDate.valueAsDate = new Date();
             if(subMonthInput) subMonthInput.value = startAnchor;
-            if(lineupDateInput) lineupDateInput.value = new Date().toISOString().slice(0,10);
+            if(lineupDateInput) lineupDateInput.value = getTodayLocalISO();
 
             if (cloudConfig.url) {
                 await pullFromCloudNow(true);
@@ -1415,6 +1621,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
             updateCalendarBudgetDisplay();
             renderLineupView();
             updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn();
         });
 
         function updateStorageQuotaDisplay() {
@@ -1637,10 +1844,8 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
 
         async function analyzeFlyerWithGemini(file, onStatusUpdate) {
             const { base64, mimeType } = await fileToBase64Pure(file);
-            const todayStr = new Date().toISOString().slice(0, 10);
-            const tomorrowDate = new Date();
-            tomorrowDate.setDate(tomorrowDate.getDate() + 1);
-            const tomorrowStr = tomorrowDate.toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
+            const tomorrowStr = getTomorrowLocalISO();
 
             const prompt = `Du bist ein präziser Event-Parser für Mallorca/Ballermann Party-Lineups (Bierkönig, Megapark, Oberbayern, MK Arena, Bamboleo).
 Analysiere das hochgeladene Bild (Instagram-Story, Tages- oder Wochenposter) und extrahiere ALLE Auftritte.
@@ -1814,7 +2019,7 @@ Regeln:
             
             let currentLoc = "Bierkönig";
             let events = [];
-            let currentDate = new Date().toISOString().slice(0, 10);
+            let currentDate = getTodayLocalISO();
 
             const dateMatch = cleanRaw.match(/\b(0?[1-9]|[12]\d|3[01])[\.\/](0?[1-9]|1[0-2])[\.\/]?(20\d{2})?\b/);
             if (dateMatch) {
@@ -1930,8 +2135,28 @@ Regeln:
             }
         }
 
+        function resetLineupFilters() {
+            const locEl = document.getElementById('lineupFilterLocation');
+            const srchEl = document.getElementById('lineupSearchInput');
+            const favEl = document.getElementById('lineupFavOnlyCheckbox');
+            if (locEl) locEl.value = '';
+            if (srchEl) srchEl.value = '';
+            if (favEl) favEl.checked = false;
+            renderLineupView();
+        }
+
+        function resetHaushaltFilters() {
+            const srch = document.getElementById('hhSearchInput');
+            const cat = document.getElementById('hhFilterCatSelect');
+            const typ = document.getElementById('hhFilterTypeSelect');
+            if (srch) srch.value = '';
+            if (cat) cat.value = '';
+            if (typ) typ.value = '';
+            renderHaushaltView();
+        }
+
         function clearPastLineupEntries() {
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             if (confirm('Alle Auftritte vor heute (' + todayStr + ') löschen?')) {
                 lineupEvents = lineupEvents.filter(e => e.date >= todayStr);
                 saveLocally();
@@ -1970,7 +2195,7 @@ Regeln:
             if (!todayList || !upcomingList) return;
 
             const now = new Date();
-            const todayStr = now.toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             if (dateLabel) {
                 dateLabel.innerText = now.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' });
             }
@@ -1995,11 +2220,11 @@ Regeln:
                             <div>
                                 <div class="history-date">
                                     <span class="star-btn" onclick="toggleFavoriteArtist(${ev.id})">${ev.isFav ? '⭐' : '☆'}</span>
-                                    ⏰ ${ev.time} Uhr – ${ev.artist} ${countdownBadge}
+                                    ⏰ ${escapeHtml(ev.time)} Uhr – ${escapeHtml(ev.artist)} ${countdownBadge}
                                 </div>
                                 <div class="history-sub">
-                                    <span class="badge ${getLocationBadgeClass(ev.location)}">${ev.location}</span>
-                                    ${ev.note ? `<span style="margin-left:4px; font-weight:600;">(${ev.note})</span>` : ''}
+                                    <span class="badge ${getLocationBadgeClass(ev.location)}">${escapeHtml(ev.location)}</span>
+                                    ${ev.note ? `<span style="margin-left:4px; font-weight:600;">(${escapeHtml(ev.note)})</span>` : ''}
                                 </div>
                             </div>
                             <div style="display:flex; align-items:center; gap:8px;">
@@ -2033,12 +2258,12 @@ Regeln:
                             <div>
                                 <div class="history-date">
                                     <span class="star-btn" onclick="toggleFavoriteArtist(${ev.id})">${ev.isFav ? '⭐' : '☆'}</span>
-                                    ${ev.artist}
+                                    ${escapeHtml(ev.artist)}
                                 </div>
                                 <div class="history-sub">
-                                    <strong>📅 ${formattedDate}</strong> • ⏰ ${ev.time} Uhr 
-                                    <span class="badge ${getLocationBadgeClass(ev.location)}">${ev.location}</span>
-                                    ${ev.note ? `<span style="margin-left:4px;">• ${ev.note}</span>` : ''}
+                                    <strong>📅 ${escapeHtml(formattedDate)}</strong> • ⏰ ${escapeHtml(ev.time)} Uhr 
+                                    <span class="badge ${getLocationBadgeClass(ev.location)}">${escapeHtml(ev.location)}</span>
+                                    ${ev.note ? `<span style="margin-left:4px;">• ${escapeHtml(ev.note)}</span>` : ''}
                                 </div>
                             </div>
                             <div style="display:flex; align-items:center; gap:8px;">
@@ -2074,6 +2299,7 @@ Regeln:
                 fileInput.value = '';
                 renderAbrechnungenDocs();
                 updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn();
                 alert('Abrechnung erfolgreich gespeichert! 📂');
             };
         }
@@ -2090,8 +2316,8 @@ Regeln:
                 container.innerHTML += `
                     <div class="history-item">
                         <div>
-                            <div class="history-date">📄 ${doc.name}</div>
-                            <div class="history-sub">Gespeichert am: ${doc.date}</div>
+                            <div class="history-date">📄 ${escapeHtml(doc.name)}</div>
+                            <div class="history-sub">Gespeichert am: ${escapeHtml(doc.date)}</div>
                         </div>
                         <div style="display:flex; gap:6px; align-items:center;">
                             <button class="btn-secondary" style="background:var(--accent-soft); color:var(--accent); font-size:0.7rem;" onclick="printDoc('${doc.id}')">🖨️ Drucken</button>
@@ -2120,6 +2346,7 @@ Regeln:
                 saveLocally();
                 renderAbrechnungenDocs();
                 updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn();
             }
         }
 
@@ -2210,7 +2437,7 @@ Regeln:
                 fromHaushaltRest: true
             });
 
-            const todayStr = new Date().toISOString().startsWith(m) ? new Date().toISOString().slice(0, 10) : `${m}-28`;
+            const todayStr = getTodayLocalISO().startsWith(m) ? getTodayLocalISO() : `${m}-28`;
             haushaltItems.push({
                 id: trId + 1,
                 linkedTransferId: trId,
@@ -2469,7 +2696,7 @@ Regeln:
             document.getElementById('zielStartDateGroup').style.display = isChecked ? 'flex' : 'none';
             document.getElementById('zielEndDateGroup').style.display = isChecked ? 'flex' : 'none';
             if(isChecked) {
-                const today = new Date().toISOString().slice(0,10);
+                const today = getTodayLocalISO();
                 if(!document.getElementById('zielStartDateInput').value) document.getElementById('zielStartDateInput').value = today;
                 if(!document.getElementById('zielEndDateInput').value) document.getElementById('zielEndDateInput').value = today;
             }
@@ -2550,12 +2777,14 @@ Regeln:
                 if (shouldSave('docs')) {
                     localStorage.setItem('finanz_dsstev_docs_local', JSON.stringify(dsstevDocs));
                     updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn();
                 }
                 if (shouldSave('lineup')) localStorage.setItem('finanz_lineup_local', JSON.stringify(lineupEvents));
                 if (shouldSave('apiKey')) localStorage.setItem('finanz_gemini_api_key', geminiApiKey);
                 localStorage.setItem('finanz_default_savings_goal', defaultSavingsGoalId || 'sparkonto_main');
 
                 if (saveAll) updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn();
                 setTimestampNow();
 
                 const urlaubViewEl = document.getElementById('urlaub-view');
@@ -2579,10 +2808,33 @@ Regeln:
             localStorage.setItem('finanz_cloud_config', JSON.stringify(cloudConfig));
             closeCloudModal(); updateCloudStatusLabel(); alert('Gespeichert! ☁️'); syncWithCloudNow(false);
         }
-        function updateCloudStatusLabel() { document.querySelector('.cloud-status').style.color = cloudConfig.url ? 'var(--accent-green)' : 'var(--accent-orange)'; }
+        function updateCloudStatusLabel(state = null) {
+            const el = document.getElementById('cloudStatusLabel') || document.querySelector('.cloud-status');
+            if (!el) return;
+            if (!cloudConfig.url) {
+                el.style.color = 'var(--accent-orange)';
+                el.innerText = '⚡ Cloud-Sync (Lokal)';
+                return;
+            }
+            if (state === 'syncing') {
+                el.style.color = 'var(--accent)';
+                el.innerText = '⏳ Sync läuft...';
+            } else if (state === 'error') {
+                el.style.color = 'var(--accent-red)';
+                el.innerText = '⚠️ Cloud-Fehler';
+            } else if (state === 'ok') {
+                el.style.color = 'var(--accent-green)';
+                el.innerText = '☁️ Cloud OK';
+            } else {
+                el.style.color = 'var(--accent-green)';
+                el.innerText = '⚡ Cloud aktiv';
+            }
+        }
 
         async function syncWithCloudNow(isBackground = false) {
             if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
+            if (!entries || Object.keys(entries).length === 0) return;
+            updateCloudStatusLabel('syncing');
             const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
             try {
                 let headers = { "Content-Type": "application/json" };
@@ -2593,8 +2845,10 @@ Regeln:
                 }
                 const res = await fetch(cloudConfig.url, { method: 'PUT', headers: headers, body: JSON.stringify(payload) });
                 if (!res.ok) throw new Error('HTTP Status ' + res.status);
-                if (!isBackground) alert('Cloud Sync erfolgreich! 📤');
+                updateCloudStatusLabel('ok');
+                if (!isBackground) showToast('Cloud Sync erfolgreich! 📤');
             } catch (err) { 
+                updateCloudStatusLabel('error');
                 if (!isBackground) alert('Cloud Sync Fehler: ' + err.message); 
             }
         }
@@ -2641,13 +2895,55 @@ Regeln:
         function calcClear() { calcVal = "0"; calcDisplayUpdate(); }
         function calcAppend(char) { calcVal = (calcVal === "0" && char !== '.' && char !== '%') ? char : calcVal + char; calcDisplayUpdate(); }
         function calcBack() { calcVal = calcVal.length > 1 ? calcVal.slice(0, -1) : "0"; calcDisplayUpdate(); }
+        function safeEvalMath(expr) {
+            const tokens = expr.replace(/,/g, '.').match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+            if (!tokens) throw new Error("Invalid");
+            let pos = 0;
+            function parseExpr() {
+                let left = parseTerm();
+                while (pos < tokens.length && (tokens[pos] === '+' || tokens[pos] === '-')) {
+                    const op = tokens[pos++];
+                    const right = parseTerm();
+                    left = op === '+' ? left + right : left - right;
+                }
+                return left;
+            }
+            function parseTerm() {
+                let left = parseFactor();
+                while (pos < tokens.length && (tokens[pos] === '*' || tokens[pos] === '/')) {
+                    const op = tokens[pos++];
+                    const right = parseFactor();
+                    if (op === '/' && right === 0) throw new Error("Div0");
+                    left = op === '*' ? left * right : left / right;
+                }
+                return left;
+            }
+            function parseFactor() {
+                if (tokens[pos] === '+') { pos++; return parseFactor(); }
+                if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+                if (tokens[pos] === '(') {
+                    pos++;
+                    const val = parseExpr();
+                    if (tokens[pos] !== ')') throw new Error("Paren");
+                    pos++;
+                    return val;
+                }
+                const num = parseFloat(tokens[pos++]);
+                if (isNaN(num)) throw new Error("NaN");
+                return num;
+            }
+            const res = parseExpr();
+            if (pos !== tokens.length || !isFinite(res)) throw new Error("Trailing");
+            return res;
+        }
+
         function calcResult() {
             try {
                 let expr = calcVal.replace(/×/g, '*').replace(/÷/g, '/');
                 expr = expr.replace(/(\d+(?:\.\d+)?)\s*([\+\-])\s*(\d+(?:\.\d+)?)%/g, (m, b, o, p) => b + ' ' + o + ' ' + ((parseFloat(b)*parseFloat(p))/100));
                 expr = expr.replace(/(\d+(?:\.\d+)?)\s*([\*\/])\s*(\d+(?:\.\d+)?)%/g, (m, b, o, p) => b + ' ' + o + ' ' + (parseFloat(p)/100));
                 expr = expr.replace(/(\d+(?:\.\d+)?)%/g, (m, p) => (parseFloat(p)/100));
-                calcVal = String(Math.round(eval(expr) * 10000) / 10000);
+                calcVal = String(Math.round(safeEvalMath(expr) * 10000) / 10000);
             } catch(e) { calcVal = "Fehler"; }
             calcDisplayUpdate();
         }
@@ -2709,16 +3005,18 @@ Regeln:
 
         function clearAllExtraTransfersGlobally() {
             if(!confirm('Wirklich alle manuellen Zuweisungen aller Monate löschen?')) return;
+            createSafetySnapshot('clearAllExtraTransfers');
             Object.keys(entries).forEach(m => { if(entries[m]) entries[m].extraTransfers = []; });
-            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); alert('Gelöscht! 🧹');
+            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); showToast('Gelöscht! (Rückgängig verfügbar) 🧹');
         }
 
         function resetAllGoalStornosGlobally() {
             if(!confirm('Möchtest du alle Ziel-Stornos und Enddaten zurücksetzen, sodass alle Sparziele wieder standardmäßig weiterlaufen?')) return;
+            createSafetySnapshot('resetAllGoalStornos');
             goals.forEach(g => { g.endDate = null; });
             Object.keys(entries).forEach(m => { if(entries[m]) entries[m].extraTransfers = []; });
             transfersList = [];
-            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); alert('Alles auf Standard zurückgesetzt! 🔄');
+            saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); showToast('Auf Standard zurückgesetzt! (Rückgängig verfügbar) 🔄');
         }
 
         function quickFillHH(amt) { document.getElementById('HHAmount').value = (parseFloat(document.getElementById('HHAmount').value) || 0) + amt; }
@@ -2727,7 +3025,7 @@ Regeln:
             const name = document.getElementById('quickAddName').value.trim();
             const amt = parseFloat(document.getElementById('quickAddAmount').value);
             if(!name || isNaN(amt) || amt <= 0) return alert('Bitte Bezeichnung und Betrag für die Blitz-Ausgabe eingeben!');
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             haushaltItems.push({ id: Date.now(), name, amount: amt, category: "🛒 Lebensmittel", date: todayStr, type: 'expense', receipt: null });
             document.getElementById('quickAddName').value = '';
             document.getElementById('quickAddAmount').value = '';
@@ -2765,6 +3063,10 @@ Regeln:
         }
 
         function showReceiptModal(img) { document.getElementById('receiptModalImg').src = img; document.getElementById('receiptModal').classList.add('active'); }
+        function showReceiptModalById(id) {
+            const item = (haushaltItems || []).find(i => i.id === id);
+            if (item && item.receipt) showReceiptModal(item.receipt);
+        }
         function closeReceiptModal() { document.getElementById('receiptModal').classList.remove('active'); }
         function loadCashBreakdownToUI() { ['100','50','20','10','5','2','1','050','020'].forEach(k => { document.getElementById('c' + k).value = cashBreakdown['c' + k] || 0; }); calcCashBox(false); }
         function incrementCash(id) { const el = document.getElementById(id); el.value = (parseInt(el.value) || 0) + 1; calcCashBox(); }
@@ -2787,7 +3089,8 @@ Regeln:
             if(viewId === 'jahres-view') renderJahresView();
             if(viewId === 'urlaub-view') renderUrlaubView();
             if(viewId === 'ziele-view') { renderGoals(); updateSubKontoDropdowns(); }
-            if(viewId === 'dok-view') { renderAbrechnungenDocs(); updateStorageQuotaDisplay(); }
+            if(viewId === 'dok-view') { renderAbrechnungenDocs(); updateStorageQuotaDisplay();
+            updateSafetySnapshotBtn(); }
             if(viewId === 'lineup-view') { renderLineupView(); updateGeminiKeyUI(); }
         }
 
@@ -2926,6 +3229,8 @@ Regeln:
             
             const searchVal = (document.getElementById('hhSearchInput')?.value || '').toLowerCase();
             const filterCat = document.getElementById('hhFilterCatSelect')?.value || '';
+            const filterType = document.getElementById('hhFilterTypeSelect')?.value || '';
+            let filteredCount = 0, filteredNet = 0;
 
             const itemData = getMonthDataOrFallback(m);
             plannedExpense += getTotalFixForMonthData(itemData);
@@ -2936,11 +3241,25 @@ Regeln:
                 if (isInc) totalIncome += amt; else { totalSpent += amt; catTotals[item.category] = (catTotals[item.category] || 0) + amt; }
                 if (searchVal && !item.name.toLowerCase().includes(searchVal)) return;
                 if (filterCat && item.category !== filterCat) return;
+                if (filterType && (item.type || 'expense') !== filterType) return;
+
+                filteredCount++;
+                filteredNet += isInc ? amt : -amt;
 
                 const div = document.createElement('div'); div.className = 'history-item';
-                div.innerHTML = `<div><div class="history-date" style="${isInc?'color:var(--accent-green);':''}">${item.name} <span class="badge ${isInc?'badge-income':'badge-kategorie'}">${item.category}</span> ${item.receipt?`<button class="receipt-btn" onclick="showReceiptModal('${item.receipt}')">Beleg</button>`:''}</div><div class="history-sub">${item.date}</div></div><div style="text-align:right;"><span class="${isInc?'val-highlight':'val-red'}">${isInc?'+':'-'}${amt.toFixed(2)} €</span> <span style="cursor:pointer; color:var(--accent-red);" onclick="deleteHaushaltItem(${item.id})">🗑️</span></div>`;
+                div.innerHTML = `<div><div class="history-date" style="${isInc?'color:var(--accent-green);':''}">${escapeHtml(item.name)} <span class="badge ${isInc?'badge-income':'badge-kategorie'}">${escapeHtml(item.category)}</span> ${item.receipt?`<button class="receipt-btn" onclick="showReceiptModalById(${item.id})">Beleg</button>`:''}</div><div class="history-sub">${escapeHtml(item.date)}</div></div><div style="text-align:right;"><span class="${isInc?'val-highlight':'val-red'}">${isInc?'+':'-'}${amt.toFixed(2)} €</span> <span style="cursor:pointer; color:var(--accent-red);" onclick="deleteHaushaltItem(${item.id})">🗑️</span></div>`;
                 list.appendChild(div);
             });
+
+            const sumBar = document.getElementById('hhFilteredSummaryBar');
+            if (sumBar) {
+                if (searchVal || filterCat || filterType) {
+                    sumBar.style.display = 'flex';
+                    sumBar.innerHTML = `<span>🔍 Gefiltert: ${filteredCount} Buchung(en)</span><span>Saldo: ${filteredNet >= 0 ? '+' : ''}${filteredNet.toFixed(2)} €</span>`;
+                } else {
+                    sumBar.style.display = 'none';
+                }
+            }
             const chartCard = document.getElementById('categoryChartCard'), chartContainer = document.getElementById('categoryChartContainer'); chartContainer.innerHTML = '';
             if (Object.keys(catTotals).length > 0 && totalSpent > 0) {
                 chartCard.style.display = 'block';
@@ -2993,7 +3312,7 @@ Regeln:
                         ${item.endDate ? `<span class="action-link" onclick="setExpenseEndMonth(${idx}, '')">♾️</span>` : ''}
                        </div>`
                     : '';
-                list.innerHTML += `<div class="history-item"><div><div class="history-date">${item.name} <span class="badge ${item.type==='dauer'?'badge-dauer':'badge-once'}">${item.type}</span> ${item.endDate?`<span class="badge badge-once">bis ${item.endDate}</span>`:''} ${isPaused?'<span class="badge badge-paused">Pausiert</span>':''}</div>${endEditHtml}</div><div style="text-align:right;"><span class="${isPaused?'':'val-red'}" style="${isPaused?'text-decoration:line-through;':''}">-${parseFloat(item.amount).toFixed(2)} €</span> ${item.type==='dauer'?`<span class="action-link" onclick="togglePauseExpense('${item.name}')">${isPaused?'▶️':'⏸️'}</span>`:''} <span style="color:var(--accent-red); cursor:pointer;" title="Ab diesem Monat dauerhaft löschen" onclick="deleteExpenseItem(${idx})">🗑️</span></div></div>`;
+                list.innerHTML += `<div class="history-item"><div><div class="history-date">${escapeHtml(item.name)} <span class="badge ${item.type==='dauer'?'badge-dauer':'badge-once'}">${item.type}</span> ${item.endDate?`<span class="badge badge-once">bis ${item.endDate}</span>`:''} ${isPaused?'<span class="badge badge-paused">Pausiert</span>':''}</div>${endEditHtml}</div><div style="text-align:right;"><span class="${isPaused?'':'val-red'}" style="${isPaused?'text-decoration:line-through;':''}">-${parseFloat(item.amount).toFixed(2)} €</span> ${item.type==='dauer'?`<span class="action-link" onclick="togglePauseExpense(decodeURIComponent('${encodeURIComponent(item.name)}'))">${isPaused?'▶️':'⏸️'}</span>`:''} <span style="color:var(--accent-red); cursor:pointer;" title="Ab diesem Monat dauerhaft löschen" onclick="deleteExpenseItem(${idx})">🗑️</span></div></div>`;
             });
             document.getElementById('modalExpTotal').innerText = total.toFixed(2) + ' €';
         }
@@ -3495,7 +3814,7 @@ Regeln:
             if(!entries[m].extraTransfers) entries[m].extraTransfers = [];
             entries[m].extraTransfers.push({ id: trId, targetId: targetId, targetName: targetGoal.name + " (Haushalt-Puffer)", amount: amt, fromHaushaltRest: true });
 
-            const todayStr = new Date().toISOString().startsWith(m) ? new Date().toISOString().slice(0, 10) : `${m}-28`;
+            const todayStr = getTodayLocalISO().startsWith(m) ? getTodayLocalISO() : `${m}-28`;
             haushaltItems.push({
                 id: trId + 1,
                 linkedTransferId: trId,
@@ -3742,6 +4061,7 @@ Regeln:
             let bonusPerActiveDay = activeRegularDays.length > 0 ? unassignedSurplus / activeRegularDays.length : 0;
 
             const tbody = document.getElementById('urlaubTableBody'); tbody.innerHTML = '';
+            let sumActualSpent = 0, sumRemainingDays = 0;
             for(let i=0; i<days; i++) {
                 let isAbreise = (abreiseTagBudget !== null && i === days - 1);
                 let dayBase = isAbreise ? abreiseTagBudget : baseRegular;
@@ -3750,9 +4070,19 @@ Regeln:
                 let available = dayBase + totalBonus;
                 let actual = parseFloat(u.dailyActuals[i]);
                 let rest = isNaN(actual) ? available : Math.max(0, available - actual);
+                if (!isNaN(actual)) sumActualSpent += actual;
+                sumRemainingDays += rest;
 
                 tbody.innerHTML += `<tr><td>Tag ${i+1}${isAbreise ? ' 🧳' : ''}</td><td class="sensitive-val">${dayBase.toFixed(2)} €</td><td><input type="number" style="width:65px; padding:3px; font-size:0.72rem;" value="${manualBonus !== 0 ? manualBonus : ''}" placeholder="+/-" onchange="updateUrlaubBonus(${i}, this.value)"></td><td><strong class="sensitive-val">${available.toFixed(2)} €</strong></td><td><input type="number" style="width:65px; padding:3px; font-size:0.72rem;" value="${u.dailyActuals[i] ?? ''}" placeholder="Ist" onchange="updateUrlaubActual(${i}, this.value)"></td><td><span class="${rest > 0 ? 'val-highlight' : ''}">${rest.toFixed(2)} €</span></td></tr>`;
             }
+            const uFixEl = document.getElementById('uKpiFixSum');
+            const uNetEl = document.getElementById('uKpiNetBudget');
+            const uActEl = document.getElementById('uKpiActualSum');
+            const uRemEl = document.getElementById('uKpiRemainingSum');
+            if (uFixEl) uFixEl.innerText = fixSum.toFixed(2) + ' €';
+            if (uNetEl) uNetEl.innerText = net.toFixed(2) + ' €';
+            if (uActEl) uActEl.innerText = sumActualSpent.toFixed(2) + ' €';
+            if (uRemEl) uRemEl.innerText = sumRemainingDays.toFixed(2) + ' €';
         }
 
         function saveUrlaubDatesManual() {
@@ -3831,7 +4161,7 @@ Regeln:
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('${g.id}')">
                                     <div>
-                                        <span class="history-date">${icon} ${g.name}</span>
+                                        <span class="history-date">${icon} ${escapeHtml(g.name)}</span>
                                         ${isCompleted ? '<span class="badge" style="background:#fef3c7; color:#d97706;">👑 100%</span>' : ''}
                                     </div>
                                     ${isSys
@@ -3916,6 +4246,12 @@ Regeln:
             currentModalGoalId = gid; const g = goals.find(x => x.id === gid); if(!g) return;
             const isSys = isSystemSurplusGoal(g);
             document.getElementById('modalTitle').innerText = isSys ? `💰 ${g.name} (System-Sparkonto)` : g.name;
+            const nameGrp = document.getElementById('modalNameGroup');
+            const nameInp = document.getElementById('modalNameInput');
+            if (nameGrp && nameInp) {
+                nameGrp.style.display = isSys ? 'none' : 'flex';
+                nameInp.value = g.name || '';
+            }
             document.getElementById('modalTargetInput').value = g.target || '';
             const fixedInp = document.getElementById('modalFixedMonthlyInput');
             fixedInp.value = isSys ? getMonthlySurplusFor(getSelectedMonthKey()) : (g.fixedMonthly || '');
@@ -3942,6 +4278,8 @@ Regeln:
         function closeModal() { document.getElementById('goalModal').classList.remove('active'); }
         function saveModalChanges() {
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
+            const newName = document.getElementById('modalNameInput')?.value.trim();
+            if (newName && !isSystemSurplusGoal(g)) g.name = newName;
             g.target = parseFloat(document.getElementById('modalTargetInput').value) || 0;
             g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
             g.endDate = document.getElementById('modalEndMonthInput').value || null;
