@@ -245,7 +245,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.16</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -357,11 +357,18 @@
 
                     <!-- RESTGELD-AUFTEILUNG (NOTFALLKONTO VS. SPARKONTO / ZIEL) -->
                     <div class="input-group full" style="background: var(--accent-green-soft); border: 1.5px solid var(--accent-green); padding: 10px; border-radius: 10px; margin-top: 4px;">
-                        <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin-bottom: 4px;">🛡️ Restgeld-Aufteilung (Notfallkonto vs. Sparkonto)</label>
-                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Lege fest, wie viel vom Restgeld direkt auf ein anderes Sparkonto/Ziel fließt (Rest geht aufs Notfallkonto):</div>
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                            <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin:0;">🛡️ Automatisches Restgeld-Sparkonto</label>
+                            <span class="badge badge-booked" style="font-size:0.65rem;">Auto-Ziel aktiv 🔒</span>
+                        </div>
+                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Dein festes Standard-Sparkonto gilt automatisch für alle Monate, das Haushaltsbuch & den Monatsabschluss – inklusive Live-Hochrechnung:</div>
                         <div class="grid" style="gap: 6px;">
+                            <div class="input-group full" style="margin-bottom:0;">
+                                <label>🔒 Festes Standard-Sparkonto (für alle Restgeld-Buchungen):</label>
+                                <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select>
+                            </div>
                             <div class="input-group" style="margin-bottom:0;">
-                                <label>Aufteilungs-Art</label>
+                                <label>Monats-Restgeld Aufteilung</label>
                                 <select id="restSplitModeInput" onchange="autoSaveLive()">
                                     <option value="none">100% ins Notfallkonto</option>
                                     <option value="percent">Prozentsatz (%) abzweigen</option>
@@ -372,10 +379,10 @@
                                 <label id="restSplitValLabel">Wert (% oder €)</label>
                                 <input type="number" id="restSplitValInput" placeholder="0" value="0" oninput="autoSaveLive()">
                             </div>
-                            <div class="input-group full" style="margin-bottom:0;">
-                                <label>Ziel-Sparkonto für diesen Anteil:</label>
-                                <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="autoSaveLive()"></select>
-                            </div>
+                        </div>
+                        <div id="defaultSavingsProjectionBanner" style="margin-top:8px; background:var(--card-bg); border:1px solid var(--accent-green); border-radius:8px; padding:7px 9px; font-size:0.72rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                            <span>📈 Hochrechnung <strong id="defaultSavingsTargetNameLabel">Sparkonto</strong>:</span>
+                            <span>Aktuell: <strong id="defaultSavingsCurDisplay" class="sensitive-val">0,00 €</strong> • Ende 2027: <strong id="defaultSavingsProjDisplay" class="val-highlight">0,00 €</strong></span>
                         </div>
                     </div>
 
@@ -455,10 +462,13 @@
 
                 <!-- Restgeld aufs Sparkonto überweisen -->
                 <div style="background: var(--accent-green-soft); border: 1.5px solid var(--accent-green); padding: 10px; border-radius: 10px; margin-bottom: 10px;">
-                    <span style="font-size: 0.75rem; font-weight: bold; color: var(--accent-green); display:block; margin-bottom: 4px;">🐖 Restgeld / Wochenpuffer aufs Sparkonto</span>
-                    <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Nicht benötigtes Budget direkt auf ein Sparziel buchen.</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size: 0.75rem; font-weight: bold; color: var(--accent-green);">🐖 Restgeld / Wochenpuffer aufs Sparkonto</span>
+                        <span style="font-size:0.65rem; font-weight:bold; color:var(--accent-green);">Auto-Konto 🔒</span>
+                    </div>
+                    <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Geht automatisch auf dein festgelegtes Standard-Sparkonto (oder wähle einmalig ein anderes):</div>
                     <div class="grid" style="gap: 5px;">
-                        <div class="input-group full" style="margin-bottom:0;"><select id="hhSaveTargetSelect" style="font-size:0.78rem;"></select></div>
+                        <div class="input-group full" style="margin-bottom:0;"><select id="hhSaveTargetSelect" style="font-size:0.78rem; font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select></div>
                         <div class="input-group" style="margin-bottom:0;"><input type="number" id="hhSaveAmountInput" placeholder="Betrag €" style="font-size:0.78rem;" onkeydown="if(event.key==='Enter') executeHaushaltSavingsTransfer()"></div>
                         <div><button class="btn-secondary" style="background:var(--accent-green); color:#fff; font-weight:bold; width:100%; height:100%; font-size:0.75rem;" onclick="executeHaushaltSavingsTransfer()">Überweisen 🚀</button></div>
                     </div>
@@ -466,10 +476,13 @@
 
                 <!-- SCHNELL-RESTGELD VERTEILER (ONE-CLICK) -->
                 <div style="background: var(--accent-soft); border: 1.5px solid var(--accent); padding: 10px; border-radius: 10px; margin-bottom: 10px;">
-                    <span style="font-size: 0.75rem; font-weight: bold; color: var(--accent); display:block; margin-bottom: 4px;">⚡ Schnell-Restgeld Verteiler (One-Click)</span>
-                    <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Verteilt das aktuelle Rest-Budget direkt auf dein Standard-Sparziel.</div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                        <span style="font-size: 0.75rem; font-weight: bold; color: var(--accent);">⚡ Schnell-Restgeld Verteiler (One-Click)</span>
+                        <span id="hhQuickRestAmountBadge" style="font-size:0.68rem; font-weight:800; color:var(--accent);">Rest: 0,00 €</span>
+                    </div>
+                    <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Bucht das verbleibende Einkaufs-Restgeld mit 1 Klick automatisch auf dein Standard-Sparkonto:</div>
                     <div style="display: flex; gap: 5px;">
-                        <select id="quickDistributeTargetSelect" style="flex: 2; font-size:0.78rem;"></select>
+                        <select id="quickDistributeTargetSelect" style="flex: 2; font-size:0.78rem; font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select>
                         <button class="btn-secondary" style="flex: 1; background: var(--accent); color:#fff; font-weight:bold; border:none; font-size:0.75rem;" onclick="executeQuickDistribute()">Restgeld buchen 🚀</button>
                     </div>
                 </div>
@@ -566,7 +579,7 @@
             <div class="card">
                 <div class="card-title">
                     <span>📈 Vermögensverlauf</span>
-                    <span style="font-size:0.68rem; color:var(--text-sub); font-weight:700;">Gesamt vs. 🛡️ Notfall (Reines Restgeld)</span>
+                    <span style="font-size:0.68rem; color:var(--text-sub); font-weight:700;">Gesamt vs. 🛡️ Notfall vs. 💰 Sparkonto</span>
                 </div>
                 <div class="chart-container" id="netWorthChartContainer"></div>
             </div>
@@ -1038,7 +1051,25 @@
             <div class="input-group" style="margin-bottom: 6px;"><label>Zielbetrag (€) (0 = Endlos):</label><input type="number" id="modalTargetInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Dauerauftrag (€/Mo):</label><input type="number" id="modalFixedMonthlyInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>End-Monat:</label><input type="month" id="modalEndMonthInput" onchange="updateLiveModalProjection()"></div>
-            <div class="input-group" style="margin-bottom: 6px;"><label>Stand (Aktuell / Geplant):</label><span><strong id="modalCurrentInputDisplay">0</strong> / <span id="modalPlannedStandDisplay">0</span></span></div>
+            <div class="input-group" style="margin-bottom: 6px;"><label>Stand (Aktuell / Hochrechnung Ende 2027):</label><span><strong id="modalCurrentInputDisplay">0</strong> / <span id="modalPlannedStandDisplay" style="color:var(--accent-green); font-weight:800;">0</span></span></div>
+            <div id="modalProjectionSummaryBox" style="background:var(--accent-soft); border:1px solid var(--accent); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:0.73rem;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+                    <span>Aktueller Stand:</span>
+                    <strong id="modalProjCurVal" class="sensitive-val">0,00 €</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+                    <span>+ Geplante Sparraten / Restgeld-Zugänge:</span>
+                    <strong id="modalProjInflowVal" class="val-highlight">+0,00 €</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+                    <span>± Geplante Sonder-Beträge (Events):</span>
+                    <strong id="modalProjEventsVal">0,00 €</strong>
+                </div>
+                <div style="display:flex; justify-content:space-between; padding-top:4px; border-top:1px dashed var(--accent); font-size:0.78rem;">
+                    <span><strong>📈 Hochgerechneter Endstand:</strong></span>
+                    <strong id="modalProjFinalVal" style="color:var(--accent);">0,00 €</strong>
+                </div>
+            </div>
             <div class="input-group" style="margin-bottom: 6px;"><input type="number" id="modalCurrentInput" style="display:none;"></div>
             
             <div style="background:var(--accent-red-soft); border:1px solid var(--accent-red); padding:10px; border-radius:10px; margin-bottom:10px;">
@@ -1164,7 +1195,7 @@
     </div>
 
     <script>
-        const APP_VERSION = "v6.16";
+        const APP_VERSION = "v6.17";
         const creditorsData = [
             { id: 1, name: "Schulz & Partner", bank: "Hannoversche Volksbank", iban: "DE21 2519 0001 0782 4955 00", ref: "Mandant 27380", start: "2024-07", months: 40, rate: 50.00, total: 1975.41 },
             { id: 2, name: "EOS Deutscher Inkasso-Dienst", bank: "Postbank Giro", iban: "DE14 2001 0020 0387 4392 09", ref: "67772587401", start: "2024-06", months: 60, rate: 18.93, total: 1135.56 },
@@ -1236,6 +1267,10 @@
         let cloudConfig = { url: '', key: '' };
         try { const cc = JSON.parse(localStorage.getItem('finanz_cloud_config')); if(cc) cloudConfig = cc; } catch(e) {}
 
+        let defaultSavingsGoalId = localStorage.getItem('finanz_default_savings_goal') || 'sparkonto_main';
+        if (!goals.some(g => g.id === defaultSavingsGoalId)) {
+            defaultSavingsGoalId = goals.some(g => g.id === 'sparkonto_main') ? 'sparkonto_main' : (goals[0]?.id || 'notfall');
+        }
         let lastUpdateTime = localStorage.getItem('finanz_last_update_time') || '-';
         let currentModalGoalId = null, currentMonthItems = [], currentMonthPausedItems = [], syncTimeout = null;
 
@@ -1365,21 +1400,65 @@
             badge.style.color = parseFloat(mb) > 4.0 ? 'var(--accent-red)' : 'var(--accent-green)';
         }
 
+        function setDefaultSavingsTarget(targetId) {
+            if (!targetId) return;
+            defaultSavingsGoalId = targetId;
+            localStorage.setItem('finanz_default_savings_goal', defaultSavingsGoalId);
+
+            // Sync all selectors across the app
+            ['restSplitTargetSelect', 'hhSaveTargetSelect', 'quickDistributeTargetSelect', 'closeTargetSelect'].forEach(elId => {
+                const el = document.getElementById(elId);
+                if (el && Array.from(el.options).some(o => o.value === targetId)) {
+                    el.value = targetId;
+                }
+            });
+
+            // Apply automatically to current and all future months so it always goes to the same account
+            const curM = getSelectedMonthKey();
+            Object.keys(entries).forEach(k => {
+                if (k >= curM && entries[k]) {
+                    entries[k].restSplitTargetId = targetId;
+                }
+            });
+
+            autoSaveLive();
+            renderGoals();
+            updateDefaultSavingsProjectionBanner();
+        }
+
+        function updateDefaultSavingsProjectionBanner() {
+            const nameEl = document.getElementById('defaultSavingsTargetNameLabel');
+            const curEl = document.getElementById('defaultSavingsCurDisplay');
+            const projEl = document.getElementById('defaultSavingsProjDisplay');
+            if (!nameEl || !curEl || !projEl) return;
+
+            const targetId = defaultSavingsGoalId || 'sparkonto_main';
+            const goal = goals.find(g => g.id === targetId);
+            if (!goal) return;
+
+            const cur = getSavedAmountForGoalUpTo(goal, getSelectedMonthKey());
+            const projData = getGoalData(targetId);
+            nameEl.innerText = goal.name;
+            curEl.innerText = cur.toFixed(2) + ' €';
+            projEl.innerText = (projData.projectedTotal || 0).toFixed(2) + ' €';
+        }
+
         function populateRestSplitDropdown() {
             const sel = document.getElementById('restSplitTargetSelect');
             if(!sel) return;
-            const currentVal = sel.value;
             sel.innerHTML = '';
             goals.forEach(g => {
                 if (g.id !== 'notfall' && g.type !== 'giro_puffer') {
                     sel.add(new Option(g.name, g.id));
                 }
             });
-            if (currentVal && Array.from(sel.options).some(o => o.value === currentVal)) {
-                sel.value = currentVal;
+            const preferred = defaultSavingsGoalId || 'sparkonto_main';
+            if (Array.from(sel.options).some(o => o.value === preferred)) {
+                sel.value = preferred;
             } else if (Array.from(sel.options).some(o => o.value === 'sparkonto_main')) {
                 sel.value = 'sparkonto_main';
             }
+            updateDefaultSavingsProjectionBanner();
         }
 
         // ==========================================
@@ -2060,10 +2139,15 @@ Regeln:
             if(!sel) return;
             sel.innerHTML = '';
             goals.forEach(g => sel.add(new Option(g.name, g.id)));
+            const preferred = defaultSavingsGoalId || 'sparkonto_main';
+            if (Array.from(sel.options).some(o => o.value === preferred)) {
+                sel.value = preferred;
+            }
         }
 
         function executeQuickDistribute() {
-            const targetId = document.getElementById('quickDistributeTargetSelect').value;
+            const targetId = document.getElementById('quickDistributeTargetSelect')?.value || defaultSavingsGoalId || 'sparkonto_main';
+            setDefaultSavingsTarget(targetId);
             const m = getSelectedMonthKey();
             let totalSpent = 0, totalIncome = 0;
             const itemData = getMonthDataOrFallback(m);
@@ -2076,20 +2160,34 @@ Regeln:
                 }
             });
 
-            const restBudget = totalPlannedHaushaltBudget + totalIncome - totalSpent;
-            if(restBudget <= 0) return alert('Kein positives Restgeld zum Verteilen vorhanden!');
+            const restBudget = Math.round((totalPlannedHaushaltBudget + totalIncome - totalSpent) * 100) / 100;
+            if(restBudget <= 0) return alert('Kein positives Restgeld im Haushaltsbuch zum Verteilen vorhanden!');
 
             const targetGoal = goals.find(g => g.id === targetId);
             if(!targetGoal) return;
 
+            const trId = Date.now();
             if(!entries[m]) entries[m] = getMonthDataOrFallback(m);
             if(!entries[m].extraTransfers) entries[m].extraTransfers = [];
 
             entries[m].extraTransfers.push({
-                id: Date.now(),
+                id: trId,
                 targetId: targetId,
-                targetName: targetGoal.name + " (One-Click Restgeld)",
-                amount: restBudget
+                targetName: targetGoal.name + " (Restgeld Haushalt)",
+                amount: restBudget,
+                fromHaushaltRest: true
+            });
+
+            const todayStr = new Date().toISOString().startsWith(m) ? new Date().toISOString().slice(0, 10) : `${m}-28`;
+            haushaltItems.push({
+                id: trId + 1,
+                linkedTransferId: trId,
+                name: `🐖 Restgeld → ${targetGoal.name}`,
+                amount: restBudget,
+                category: "📦 Sonstiges",
+                date: todayStr,
+                type: 'expense',
+                receipt: null
             });
 
             saveLocally();
@@ -2097,7 +2195,7 @@ Regeln:
             renderGoals();
             renderHistory();
             liveCalc();
-            alert(`Erfolgreich ${restBudget.toFixed(2)} € Restgeld auf "${targetGoal.name}" gebucht! ⚡🎯`);
+            alert(`Erfolgreich ${restBudget.toFixed(2)} € Restgeld automatisch auf "${targetGoal.name}" gebucht! ⚡🎯`);
         }
 
         function exportCSV() {
@@ -2423,6 +2521,7 @@ Regeln:
                 }
                 if (shouldSave('lineup')) localStorage.setItem('finanz_lineup_local', JSON.stringify(lineupEvents));
                 if (shouldSave('apiKey')) localStorage.setItem('finanz_gemini_api_key', geminiApiKey);
+                localStorage.setItem('finanz_default_savings_goal', defaultSavingsGoalId || 'sparkonto_main');
 
                 if (saveAll) updateStorageQuotaDisplay();
                 setTimestampNow();
@@ -2452,7 +2551,7 @@ Regeln:
 
         async function syncWithCloudNow(isBackground = false) {
             if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
-            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, lastUpdated: new Date().toISOString() };
+            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
             try {
                 let headers = { "Content-Type": "application/json" };
                 if (cloudConfig.key) { 
@@ -2496,6 +2595,7 @@ Regeln:
                         if(remoteData.dsstevDocs) dsstevDocs = remoteData.dsstevDocs;
                         if(remoteData.lineupEvents) lineupEvents = remoteData.lineupEvents;
                         if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
+                        if(remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
                         
                         saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
                         if (!isSilent) alert('Daten erfolgreich aus der Cloud geladen! 📥');
@@ -2548,7 +2648,7 @@ Regeln:
         }
 
         function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey }, null, 2));
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId }, null, 2));
             const dl = document.createElement('a'); dl.setAttribute("href", dataStr); dl.setAttribute("download", `Finanzplan_Backup.json`);
             document.body.appendChild(dl); dl.click(); dl.remove();
         }
@@ -2568,6 +2668,7 @@ Regeln:
                         if(p.dsstevDocs) dsstevDocs = p.dsstevDocs;
                         if(p.lineupEvents) lineupEvents = p.lineupEvents;
                         if(p.geminiApiKey) { geminiApiKey = p.geminiApiKey; updateGeminiKeyUI(); }
+                        if(p.defaultSavingsGoalId) { defaultSavingsGoalId = p.defaultSavingsGoalId; }
                         saveLocally(); alert('Import erfolgreich geladen! ✨'); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
                     } catch (err) { alert('Fehler: ' + err.message); }
                 };
@@ -2690,7 +2791,7 @@ Regeln:
                 if (entries[m].giroPuffer === undefined) entries[m].giroPuffer = 40;
                 if (entries[m].restSplitMode === undefined) entries[m].restSplitMode = prev ? (entries[prev].restSplitMode || 'none') : 'none';
                 if (entries[m].restSplitVal === undefined) entries[m].restSplitVal = prev ? (entries[prev].restSplitVal || 0) : 0;
-                if (entries[m].restSplitTargetId === undefined) entries[m].restSplitTargetId = prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main';
+                if (!entries[m].restSplitTargetId) entries[m].restSplitTargetId = defaultSavingsGoalId || (prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main');
                 return entries[m];
             }
             return { 
@@ -2698,7 +2799,7 @@ Regeln:
                 bargeld: 0, taschengeld: 200, giroPuffer: 40, 
                 restSplitMode: prev ? (entries[prev].restSplitMode || 'none') : 'none',
                 restSplitVal: prev ? (entries[prev].restSplitVal || 0) : 0,
-                restSplitTargetId: prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main',
+                restSplitTargetId: defaultSavingsGoalId || (prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main'),
                 booked: false, extraTransfers: [], notes: '' 
             };
         }
@@ -2715,7 +2816,9 @@ Regeln:
             document.getElementById('restSplitModeInput').value = item.restSplitMode || 'none';
             document.getElementById('restSplitValInput').value = (item.restSplitMode === 'none') ? 0 : (item.restSplitVal || 0);
             document.getElementById('restSplitValInput').disabled = (item.restSplitMode === 'none' || !item.restSplitMode);
-            if (item.restSplitTargetId) document.getElementById('restSplitTargetSelect').value = item.restSplitTargetId;
+            const activeTarget = defaultSavingsGoalId || item.restSplitTargetId || 'sparkonto_main';
+            if (Array.from(document.getElementById('restSplitTargetSelect').options).some(o => o.value === activeTarget)) document.getElementById('restSplitTargetSelect').value = activeTarget;
+            updateDefaultSavingsProjectionBanner();
             document.getElementById('monthNotesInput').value = item.notes || '';
             currentMonthItems = JSON.parse(JSON.stringify(item.items || []));
             currentMonthPausedItems = JSON.parse(JSON.stringify(item.pausedItems || []));
@@ -2763,6 +2866,7 @@ Regeln:
         function cancelExtraTransfer(id) {
             const m = getSelectedMonthKey(); if(!entries[m]?.extraTransfers) return;
             entries[m].extraTransfers = entries[m].extraTransfers.filter(t => t.id !== id);
+            haushaltItems = haushaltItems.filter(i => i.linkedTransferId !== id);
             saveLocally(); renderGoals(); renderHistory(); liveCalc(); alert('Storniert! ↩️');
         }
 
@@ -2782,7 +2886,7 @@ Regeln:
             renderHaushaltView(); renderJahresView(); updateCalendarBudgetDisplay();
         }
 
-        function deleteHaushaltItem(id) { if(confirm('Löschen?')) { haushaltItems = haushaltItems.filter(i => i.id !== id); saveLocally('haushalt'); renderHaushaltView(); renderJahresView(); updateCalendarBudgetDisplay(); } }
+        function deleteHaushaltItem(id) { if(confirm('Löschen?')) { const item = haushaltItems.find(i => i.id === id); if (item && item.linkedTransferId) { Object.keys(entries).forEach(mk => { if (entries[mk]?.extraTransfers) entries[mk].extraTransfers = entries[mk].extraTransfers.filter(t => t.id !== item.linkedTransferId); }); } haushaltItems = haushaltItems.filter(i => i.id !== id); saveLocally(); renderHaushaltView(); renderGoals(); renderHistory(); liveCalc(); renderJahresView(); updateCalendarBudgetDisplay(); } }
 
         function renderHaushaltView() {
             const m = getSelectedMonthKey(); document.getElementById('HHMonthDisplay').innerText = m; document.getElementById('hhMonthInput').value = m;
@@ -2829,6 +2933,7 @@ Regeln:
             
             const restBudget = totalPlannedHaushaltBudget + totalIncome - totalSpent;
             const restEl = document.getElementById('HHRestDisplay'); restEl.innerText = restBudget.toFixed(2) + ' €'; restEl.className = restBudget >= 0 ? 'val-highlight' : 'val-red';
+            const quickBadge = document.getElementById('hhQuickRestAmountBadge'); if (quickBadge) quickBadge.innerText = `Rest: ${Math.max(0, restBudget).toFixed(2)} €`;
             updateCalendarBudgetDisplay();
         }
 
@@ -2929,13 +3034,9 @@ Regeln:
                 if (g.id === 'notfall' || g.type === 'giro_puffer') return;
                 let extra = 0;
                 (monthData?.extraTransfers || []).forEach(tr => {
-                    if (tr.targetId === g.id) extra += parseFloat(tr.amount) || 0;
+                    if (tr.targetId === g.id && !tr.fromHaushaltRest) extra += parseFloat(tr.amount) || 0;
                 });
-                if (extra > 0) {
-                    total += extra;
-                } else {
-                    total += getActiveDeductionsForGoal(g, mKey);
-                }
+                total += getActiveDeductionsForGoal(g, mKey) + extra;
             });
             return Math.round(total * 100) / 100;
         }
@@ -3036,12 +3137,13 @@ Regeln:
                     if (tr.targetId === g.id) { extraShare += tr.amount; extraId = tr.id; } 
                 });
                 
-                if (extraShare > 0) {
-                    totalDeductions += extraShare;
-                    container.innerHTML += `<div class="stat-row sub-row"><span>⚡ ${g.name} (Extra <button class="storno-btn" onclick="cancelExtraTransfer(${extraId})">Storno</button>)</span><span class="val-red">-${extraShare.toFixed(2)} €</span></div>`;
-                } else if (share > 0) {
+                if (share > 0) {
                     totalDeductions += share;
                     container.innerHTML += `<div class="stat-row sub-row"><span>↳ ${g.name}</span><span class="val-red">-${share.toFixed(2)} €</span></div>`;
+                }
+                if (extraShare > 0) {
+                    totalDeductions += extraShare;
+                    container.innerHTML += `<div class="stat-row sub-row"><span>⚡ ${g.name} (Restgeld/Extra <button class="storno-btn" onclick="cancelExtraTransfer(${extraId})">Storno</button>)</span><span class="val-red">-${extraShare.toFixed(2)} €</span></div>`;
                 }
             });
 
@@ -3061,6 +3163,7 @@ Regeln:
             document.getElementById('giroKeepOnAccountDisplay').innerText = keepOnGiro.toFixed(2) + ' €';
 
             renderHaushaltView();
+            updateDefaultSavingsProjectionBanner();
         }
 
         function saveCurrentMonthManual() {
@@ -3070,17 +3173,33 @@ Regeln:
         }
 
         function checkAndOpenMonthClose(m) {
+            const itemData = getMonthDataOrFallback(m);
+            const budget = parseFloat(itemData.taschengeld) || 200;
             let spent = 0, inc = 0;
             (haushaltItems || []).forEach(i => { if(i.date?.startsWith(m)) { if(i.type==='income') inc += parseFloat(i.amount||0); else spent += parseFloat(i.amount||0); } });
-            if(inc - spent > 5) { document.getElementById('closeRestAmount').innerText = (inc - spent).toFixed(2) + ' €'; document.getElementById('monthCloseModal').classList.add('active'); }
+            const rest = budget + inc - spent;
+            if(rest > 5) {
+                const closeSel = document.getElementById('closeTargetSelect');
+                if (closeSel) {
+                    closeSel.innerHTML = '';
+                    goals.forEach(g => closeSel.add(new Option(g.name, g.id)));
+                    const pref = defaultSavingsGoalId || 'sparkonto_main';
+                    if (Array.from(closeSel.options).some(o => o.value === pref)) closeSel.value = pref;
+                }
+                document.getElementById('closeRestAmount').innerText = rest.toFixed(2) + ' €';
+                document.getElementById('monthCloseModal').classList.add('active');
+            }
         }
 
         function executeMonthClose() {
             const amt = parseFloat(document.getElementById('closeRestAmount').innerText) || 0;
-            const target = document.getElementById('closeTargetSelect').value;
-            if(target === 'kassette') goals.find(g => g.id === 'kassette').manualCurrent += amt;
-            else goals.find(g => g.id === target).manualOffset += amt;
-            saveLocally(); document.getElementById('monthCloseModal').classList.remove('active'); alert('Verbucht! 🎉'); renderGoals(); renderHistory();
+            const target = document.getElementById('closeTargetSelect').value || defaultSavingsGoalId || 'sparkonto_main';
+            const g = goals.find(x => x.id === target);
+            if (g) {
+                if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') g.manualOffset = (parseFloat(g.manualOffset) || 0) + amt;
+                else g.manualCurrent = (parseFloat(g.manualCurrent) || 0) + amt;
+            }
+            saveLocally(); document.getElementById('monthCloseModal').classList.remove('active'); alert('Verbucht! 🎉'); renderGoals(); renderHistory(); updateDefaultSavingsProjectionBanner();
         }
         function closeMonthCloseModal() { document.getElementById('monthCloseModal').classList.remove('active'); }
 
@@ -3141,7 +3260,7 @@ Regeln:
                         sum += calc.giroPuffer + extra;
                     } else {
                         let scheduled = (!goal.startMonth || k >= goal.startMonth) ? getActiveDeductionsForGoal(goal, k) : 0;
-                        sum += (extra > 0 ? extra : scheduled);
+                        sum += scheduled + extra;
                     }
                     if(calc.sparkontoSplitTargetId === goal.id) {
                         sum += calc.sparkontoSplitSparen;
@@ -3182,17 +3301,18 @@ Regeln:
                 if (u && u.endDate && k >= u.endDate.slice(0, 7)) isTerminated = true;
 
                 if (!isTerminated) {
+                    let extra = 0;
+                    (item.extraTransfers || []).forEach(tr => { if (tr.targetId === goalId) extra += parseFloat(tr.amount) || 0; });
+
                     if (goal.id === 'notfall') {
-                        add = calc.notfallSparen;
+                        add = calc.notfallSparen + extra;
                     } else if (goal.type === 'giro_puffer') {
-                        add = calc.giroPuffer;
+                        add = calc.giroPuffer + extra;
                     } else if (goal.id === 'kassette') {
-                        add = calc.bargeldSparen;
+                        add = calc.bargeldSparen + extra;
                     } else if (goal.id !== 'freizeit') {
                         let scheduled = fixedRate;
-                        let extra = 0;
-                        (item.extraTransfers || []).forEach(tr => { if (tr.targetId === goalId) extra += tr.amount; });
-                        add = extra > 0 ? extra : scheduled;
+                        add = scheduled + extra;
                     }
                     if (calc.sparkontoSplitTargetId === goalId) {
                         add += calc.sparkontoSplitSparen;
@@ -3275,23 +3395,41 @@ Regeln:
             if(!sel) return;
             sel.innerHTML = '';
             goals.forEach(g => sel.add(new Option(g.name, g.id)));
+            const preferred = defaultSavingsGoalId || 'sparkonto_main';
+            if (Array.from(sel.options).some(o => o.value === preferred)) {
+                sel.value = preferred;
+            }
         }
 
         function executeHaushaltSavingsTransfer() {
-            const targetId = document.getElementById('hhSaveTargetSelect').value;
+            const targetId = document.getElementById('hhSaveTargetSelect')?.value || defaultSavingsGoalId || 'sparkonto_main';
+            setDefaultSavingsTarget(targetId);
             const amt = parseFloat(document.getElementById('hhSaveAmountInput').value);
             const m = getSelectedMonthKey();
             if(!targetId || isNaN(amt) || amt <= 0) return alert('Bitte Ziel und einen gültigen Betrag eingeben!');
             const targetGoal = goals.find(g => g.id === targetId);
             if(!targetGoal) return;
 
+            const trId = Date.now();
             if(!entries[m]) entries[m] = getMonthDataOrFallback(m);
             if(!entries[m].extraTransfers) entries[m].extraTransfers = [];
-            entries[m].extraTransfers.push({ id: Date.now(), targetId: targetId, targetName: targetGoal.name + " (Haushalt-Puffer)", amount: amt });
+            entries[m].extraTransfers.push({ id: trId, targetId: targetId, targetName: targetGoal.name + " (Haushalt-Puffer)", amount: amt, fromHaushaltRest: true });
+
+            const todayStr = new Date().toISOString().startsWith(m) ? new Date().toISOString().slice(0, 10) : `${m}-28`;
+            haushaltItems.push({
+                id: trId + 1,
+                linkedTransferId: trId,
+                name: `🐖 Sparpuffer → ${targetGoal.name}`,
+                amount: amt,
+                category: "📦 Sonstiges",
+                date: todayStr,
+                type: 'expense',
+                receipt: null
+            });
 
             document.getElementById('hhSaveAmountInput').value = '';
             saveLocally(); renderHaushaltView(); renderGoals(); renderHistory(); liveCalc();
-            alert(`Erfolgreich ${amt.toFixed(2)} € als Sparpuffer auf "${targetGoal.name}" gebucht! 🐖✨`);
+            alert(`Erfolgreich ${amt.toFixed(2)} € als Sparpuffer automatisch auf "${targetGoal.name}" gebucht! 🐖✨`);
         }
 
         function executeGoalDissolutionAtMonth() {
@@ -3373,9 +3511,10 @@ Regeln:
                     }
                 });
 
-                const splitTargetStand = subKontenRunning[calc.sparkontoSplitTargetId] || 0;
+                const activeSplitId = defaultSavingsGoalId || calc.sparkontoSplitTargetId || 'sparkonto_main';
+                const splitTargetStand = subKontenRunning[activeSplitId] || 0;
                 const total = runningNotfall + runningKassette + Object.values(subKontenRunning).reduce((a,b)=>a+b, 0); 
-                netWorth.push({ month: k, stand: total, notfallStand: notfallHochrechnung, booked: item.booked });
+                netWorth.push({ month: k, stand: total, notfallStand: notfallHochrechnung, sparkontoStand: splitTargetStand, booked: item.booked });
                 
                 rowsHtml.push(`<tr onclick="syncMonthInput('${k}'); switchTab('aktuel-view', document.querySelectorAll('.tab-btn')[0]);"><td><strong>${k}</strong></td><td>${item.booked?'✅':'PLAN 🔮'}</td><td class="val-highlight">+${calc.gesamtSparen.toFixed(2)} €</td><td class="sensitive-val">${notfallHochrechnung.toFixed(2)} €</td><td class="sensitive-val">${splitTargetStand.toFixed(2)} €</td><td><strong class="sensitive-val">${total.toFixed(2)} €</strong></td></tr>`);
             });
@@ -3610,11 +3749,21 @@ Regeln:
                                     </div>
                                     <span style="font-size:0.7rem; color:var(--accent-red); cursor:pointer;" onclick="event.stopPropagation(); deleteGoalDirect(${idx})">🗑️</span>
                                 </div>
-                                ${(g.plannedEvents && g.plannedEvents.length > 0) ? (() => {
-                                    const netEv = g.plannedEvents.reduce((s,x) => s + ((x.type === 'in' ? 1 : -1) * (parseFloat(x.amount)||0)), 0);
+                                ${(() => {
+                                    const projInfo = getGoalData(g.id);
+                                    const projEnd = projInfo.projectedTotal || 0;
+                                    const isDefaultTarget = (g.id === (defaultSavingsGoalId || 'sparkonto_main'));
+                                    const evList = g.plannedEvents || [];
+                                    const netEv = evList.reduce((s,x) => s + ((x.type === 'in' ? 1 : -1) * (parseFloat(x.amount)||0)), 0);
                                     const sign = netEv >= 0 ? '+' : '';
-                                    return `<div style="margin-top:4px;"><span class="badge" style="background:var(--accent-orange-soft); color:var(--accent-orange);">📅 ${g.plannedEvents.length} geplant (${sign}${netEv.toFixed(0)} €)</span></div>`;
-                                })() : ''}
+                                    return `
+                                        <div style="margin-top:4px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+                                            ${isDefaultTarget ? `<span class="badge badge-booked" style="font-size:0.65rem;">🔒 Standard-Sparkonto</span>` : ''}
+                                            <span class="badge" style="background:var(--accent-soft); color:var(--accent); font-size:0.65rem;">📈 Ende 2027: ${projEnd.toFixed(2)} €</span>
+                                            ${evList.length > 0 ? `<span class="badge" style="background:var(--accent-orange-soft); color:var(--accent-orange); font-size:0.65rem;">📅 ${evList.length} geplant (${sign}${netEv.toFixed(2)} €)</span>` : ''}
+                                        </div>
+                                    `;
+                                })()}
                                 <div class="history-sub" style="display:flex; justify-content:space-between; margin-top:6px; cursor:pointer;" onclick="openModal('${g.id}')">
                                     <span>Stand: <strong class="sensitive-val">${cur.toFixed(2)} €</strong> ${hasTarget ? ('/ <span class="sensitive-val">' + targetVal.toFixed(2) + ' €</span>') : ''}</span>
                                     <strong class="${pct < 0 ? 'val-red' : 'val-highlight'}" style="font-size:0.8rem;">${hasTarget ? pct.toFixed(0) + '%' : '♾️'}</strong>
@@ -3646,6 +3795,23 @@ Regeln:
 
             document.getElementById('modalCurrentInputDisplay').innerText = cur.toFixed(2) + ' €';
             document.getElementById('modalPlannedStandDisplay').innerText = data.projectedTotal.toFixed(2) + ' €';
+
+            const totalInflow = (data.breakdown || []).reduce((s, b) => s + (parseFloat(b.amount) || 0), 0);
+            const totalEventsNet = (data.breakdown || []).reduce((s, b) => s + (parseFloat(b.plannedIn) || 0) - (parseFloat(b.plannedOut) || 0), 0);
+            const curBoxEl = document.getElementById('modalProjCurVal');
+            const infBoxEl = document.getElementById('modalProjInflowVal');
+            const evBoxEl = document.getElementById('modalProjEventsVal');
+            const finBoxEl = document.getElementById('modalProjFinalVal');
+            if (curBoxEl) curBoxEl.innerText = cur.toFixed(2) + ' €';
+            if (infBoxEl) infBoxEl.innerText = (totalInflow >= 0 ? '+' : '') + totalInflow.toFixed(2) + ' €';
+            if (evBoxEl) {
+                evBoxEl.innerText = (totalEventsNet >= 0 ? '+' : '') + totalEventsNet.toFixed(2) + ' €';
+                evBoxEl.className = totalEventsNet >= 0 ? 'val-highlight' : 'val-red';
+            }
+            if (finBoxEl) {
+                finBoxEl.innerText = (data.projectedTotal || 0).toFixed(2) + ' €';
+                finBoxEl.style.color = (data.projectedTotal || 0) < 0 ? 'var(--accent-red)' : 'var(--accent)';
+            }
 
             const hist = document.getElementById('modalHistoryList');
             hist.innerHTML = data.breakdown.map(b => {
