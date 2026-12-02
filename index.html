@@ -432,24 +432,24 @@
                     <div class="input-group"><label>Giro-Puffer (€) 🏦</label><input type="number" id="giroPufferInput" placeholder="40" value="40" oninput="autoSaveLive()"></div>
                     <div class="input-group full"><label>Bargeld Kasse (€) 🪙</label><input type="number" id="bargeldInput" placeholder="0" oninput="autoSaveLive()"></div>
 
-                    <!-- RESTGELD-AUFTEILUNG (NOTFALLKONTO VS. SPARKONTO / ZIEL) -->
+                    <!-- ÜBERSCHUSS-LOGIK & MANUELLE KONTENSTEUERUNG -->
                     <div class="input-group full" style="background: var(--accent-green-soft); border: 1.5px solid var(--accent-green); padding: 10px; border-radius: 10px; margin-top: 4px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin:0;">🛡️ Automatisches Restgeld-Sparkonto</label>
-                            <span class="badge badge-booked" style="font-size:0.65rem;">Auto-Ziel aktiv 🔒</span>
+                            <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin:0;">💰 Kontostand & Überschuss-Regel</label>
+                            <span class="badge badge-booked" style="font-size:0.65rem;">Dez 2026: 3.900,00 € 🔒</span>
                         </div>
-                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Dein festes Standard-Sparkonto gilt automatisch für alle Monate, das Haushaltsbuch & den Monatsabschluss – inklusive Live-Hochrechnung:</div>
-                        <div class="grid" style="gap: 6px;">
+                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">
+                            • <strong>Dezember 2026:</strong> Fixer Stand 3.900,00 € (keine weiteren Buchungen im Dezember).<br>
+                            • <strong>Ab Januar 2027:</strong> Start mit 3.900,00 € + monatlicher Überschuss (Einnahmen abzgl. Ausgaben).<br>
+                            • <strong>Sonstige Konten:</strong> Keine automatischen Umbuchungen mehr – alles nur noch manuell durch dich.
+                        </div>
+                        <div class="grid" style="gap: 6px; display:none;">
                             <div class="input-group full" style="margin-bottom:0;">
-                                <label>🔒 Festes Standard-Sparkonto (für alle Restgeld-Buchungen):</label>
                                 <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select>
                             </div>
                             <div class="input-group full" id="restSplitModeGroup" style="margin-bottom:0;">
-                                <label>Monats-Restgeld Aufteilung</label>
                                 <select id="restSplitModeInput" onchange="autoSaveLive()">
-                                    <option value="none">100% automatisch (Notfallkonto / Standard-Sparkonto)</option>
-                                    <option value="percent">Prozentsatz (%) ins Standard-Sparkonto abzweigen</option>
-                                    <option value="fixed">Feste Summe (€) ins Standard-Sparkonto abzweigen</option>
+                                    <option value="none">Manuell</option>
                                 </select>
                             </div>
                             <div class="input-group" id="restSplitValGroup" style="margin-bottom:0; display:none;">
@@ -457,9 +457,9 @@
                                 <input type="number" id="restSplitValInput" placeholder="0" value="0" oninput="autoSaveLive()">
                             </div>
                         </div>
-                        <div id="defaultSavingsProjectionBanner" style="margin-top:8px; background:var(--card-bg); border:1px solid var(--accent-green); border-radius:8px; padding:7px 9px; font-size:0.72rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-                            <span>📈 Hochrechnung <strong id="defaultSavingsTargetNameLabel">Sparkonto</strong>:</span>
-                            <span>Aktuell: <strong id="defaultSavingsCurDisplay" class="sensitive-val">0,00 €</strong> • Ende 2027: <strong id="defaultSavingsProjDisplay" class="val-highlight">0,00 €</strong></span>
+                        <div id="defaultSavingsProjectionBanner" style="margin-top:4px; background:var(--card-bg); border:1px solid var(--accent-green); border-radius:8px; padding:7px 9px; font-size:0.72rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
+                            <span>📈 <strong id="defaultSavingsTargetNameLabel">Restbetrag / Monatsüberschuss</strong>:</span>
+                            <span>Aktuell: <strong id="defaultSavingsCurDisplay" class="sensitive-val">3.900,00 €</strong> • Ende 2027: <strong id="defaultSavingsProjDisplay" class="val-highlight">3.900,00 €</strong></span>
                         </div>
                     </div>
 
@@ -1316,7 +1316,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.20";
+        const APP_VERSION = "v6.21";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -1442,26 +1442,37 @@
             });
         }
         if (Object.keys(entries).length === 0) {
-            entries = { "2026-12": { gehalt: 2300, bargeldEinnahme: 0, items: [], pausedItems: [], bargeld: 0, taschengeld: 200, giroPuffer: 40, restSplitMode: 'none', restSplitVal: 0, restSplitTargetId: 'sparkonto_main', booked: false, extraTransfers: [], notes: '' } };
+            entries = { "2026-12": { gehalt: 2300, bargeldEinnahme: 0, items: [], pausedItems: [], bargeld: 0, taschengeld: 200, giroPuffer: 40, restSplitMode: 'none', restSplitVal: 0, restSplitTargetId: 'sys_surplus', booked: false, extraTransfers: [], notes: 'Startstand 3.900,00 € (keine weiteren Buchungen im Dez 2026)' } };
         }
+        Object.keys(entries).forEach(k => {
+            if (entries[k]) {
+                entries[k].restSplitMode = 'none';
+                entries[k].restSplitVal = 0;
+            }
+        });
 
         let goals = null;
         try { goals = JSON.parse(localStorage.getItem('finanz_goals_local')); } catch(e) { goals = null; }
         if (!goals || !Array.isArray(goals)) {
             goals = [
-                { id: "notfall", name: "Notfallkonto", target: 6000, manualOffset: 0, capAtTarget: false },
-                { id: "sparkonto_main", name: "Sparkonto (Restgeld-Anteil)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false },
-                { id: "giro_puffer", name: "Girokonto-Puffer", target: 500, fixedMonthly: 40, manualOffset: 0, type: "giro_puffer", capAtTarget: false },
-                { id: "kassette", name: "Bargeld-Kassette", target: 1000, manualCurrent: 0, capAtTarget: false }
+                { id: "notfall", name: "Notfallkonto", target: 6000, fixedMonthly: 0, manualOffset: 0, capAtTarget: false },
+                { id: "sparkonto_main", name: "Sparkonto (Manuell)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false },
+                { id: "giro_puffer", name: "Girokonto-Puffer", target: 500, fixedMonthly: 0, manualOffset: 0, type: "giro_puffer", capAtTarget: false },
+                { id: "kassette", name: "Bargeld-Kassette", target: 1000, fixedMonthly: 0, manualCurrent: 0, capAtTarget: false }
             ];
         } else {
             if (!goals.some(g => g.id === 'sparkonto_main')) {
-                goals.splice(1, 0, { id: "sparkonto_main", name: "Sparkonto (Restgeld-Anteil)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false });
+                goals.splice(1, 0, { id: "sparkonto_main", name: "Sparkonto (Manuell)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false });
             }
-            goals.forEach(g => { if (!['notfall', 'freizeit', 'kassette'].includes(g.id)) { if (g.fixedMonthly === undefined) g.fixedMonthly = 0; } });
+            goals.forEach(g => {
+                if (!isSystemSurplusGoal(g)) {
+                    g.fixedMonthly = 0;
+                }
+            });
         }
 
-const SYSTEM_SURPLUS_ID = 'sys_surplus';
+        const SYSTEM_SURPLUS_ID = 'sys_surplus';
+        const DEC_2026_START_BALANCE = 3900.00;
 
         function isSystemSurplusGoal(g) {
             return !!g && (g.id === SYSTEM_SURPLUS_ID || g.isSystem === true);
@@ -1477,7 +1488,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
                     target: 0,
                     fixedMonthly: 0,
                     manualCurrent: 0,
-                    manualOffset: 0,
+                    manualOffset: DEC_2026_START_BALANCE,
                     type: "system_surplus",
                     isSystem: true,
                     capAtTarget: false
@@ -1489,8 +1500,17 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
                 sys.fixedMonthly = 0;
                 sys.type = "system_surplus";
                 sys.isSystem = true;
+                if ((parseFloat(sys.manualOffset) || 0) === 0 && (parseFloat(sys.manualCurrent) || 0) === 0 && !sys._dec2026Anchored) {
+                    sys.manualOffset = DEC_2026_START_BALANCE;
+                }
+                sys._dec2026Anchored = true;
                 goals = [sys, ...goals.filter(g => g !== sys)];
             }
+            goals.forEach(g => {
+                if (!isSystemSurplusGoal(g)) {
+                    g.fixedMonthly = 0;
+                }
+            });
         }
         ensureSystemSurplusGoal();
 
@@ -1513,9 +1533,9 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
         let cloudConfig = { url: '', key: '' };
         try { const cc = JSON.parse(localStorage.getItem('finanz_cloud_config')); if(cc) cloudConfig = cc; } catch(e) {}
 
-        let defaultSavingsGoalId = localStorage.getItem('finanz_default_savings_goal') || 'sparkonto_main';
+        let defaultSavingsGoalId = localStorage.getItem('finanz_default_savings_goal') || SYSTEM_SURPLUS_ID;
         if (!goals.some(g => g.id === defaultSavingsGoalId)) {
-            defaultSavingsGoalId = goals.some(g => g.id === 'sparkonto_main') ? 'sparkonto_main' : (goals[0]?.id || 'notfall');
+            defaultSavingsGoalId = SYSTEM_SURPLUS_ID;
         }
         let lastUpdateTime = localStorage.getItem('finanz_last_update_time') || '-';
         let currentModalGoalId = null, currentMonthItems = [], currentMonthPausedItems = [], syncTimeout = null;
@@ -3188,22 +3208,7 @@ Regeln:
         }
 
         function getActiveDeductionsForGoal(goal, mKey) {
-            if (['notfall', 'freizeit', 'kassette'].includes(goal.id) || isSystemSurplusGoal(goal)) return 0;
-            if (goal.startMonth && mKey < goal.startMonth) return 0;
-            if (goal.endDate && mKey >= goal.endDate) return 0;
-            
-            const u = urlaubeList.find(item => item.goalId === goal.id);
-            if (u && u.endDate && mKey >= u.endDate.slice(0, 7)) return 0;
-
-            if (goal.fixedMonthly && parseFloat(goal.fixedMonthly) > 0) {
-                const targetVal = parseFloat(goal.target) || 0;
-                if (goal.capAtTarget && targetVal > 0) {
-                    const savedBefore = getSavedAmountForGoalUpTo(goal, mKey);
-                    if (savedBefore >= targetVal) return 0;
-                    return Math.min(parseFloat(goal.fixedMonthly), targetVal - savedBefore);
-                }
-                return parseFloat(goal.fixedMonthly);
-            }
+            // Keine automatischen Umbuchungen/Sparraten mehr auf sonstige Konten – alles nur noch manuell
             return 0;
         }
 
@@ -3408,6 +3413,9 @@ Regeln:
 
         function getMonthlySurplusFor(mKey, itemOverride = null) {
             const activeMonth = mKey || getSelectedMonthKey();
+            // Dezember 2026: Fixer Stand 3.900,00 €, keine weiteren automatischen Buchungen mehr im Dezember
+            if (activeMonth <= "2026-12") return 0;
+
             const item = itemOverride || getMonthDataOrFallback(activeMonth);
             if (!item) return 0;
 
@@ -3433,14 +3441,16 @@ Regeln:
                 (monthData?.extraTransfers || []).forEach(tr => {
                     if (tr.targetId === g.id && !tr.fromHaushaltRest) extra += parseFloat(tr.amount) || 0;
                 });
-                total += getActiveDeductionsForGoal(g, mKey) + extra;
+                total += extra;
             });
             return Math.round(total * 100) / 100;
         }
 
         function calculateValuesFor(item, mKey = null) {
-            if(!item) return { netto: 0, einkaufsGeld: 0, giroPuffer: 40, sparzieleSumme: 0, notfallSparen: 0, sparkontoSplitSparen: 0, sparkontoSplitTargetId: 'sparkonto_main', bargeldSparen: 0, gesamtSparen: 0 };
+            if(!item) return { netto: 0, einkaufsGeld: 0, giroPuffer: 40, sparzieleSumme: 0, notfallSparen: 0, sparkontoSplitSparen: 0, sparkontoSplitTargetId: SYSTEM_SURPLUS_ID, bargeldSparen: 0, gesamtSparen: 0 };
             const activeMonth = mKey || getSelectedMonthKey();
+            const isDec2026 = (activeMonth <= "2026-12");
+
             const fix = getTotalFixForMonthData(item);
             const gehaltVal = item.gehalt !== undefined ? parseFloat(item.gehalt) : 2300;
             const g = (isNaN(gehaltVal) ? 2300 : gehaltVal) + (parseFloat(item.bargeldEinnahme) || 0);
@@ -3449,33 +3459,23 @@ Regeln:
             const einkaufsGeld = item.taschengeld !== undefined && !isNaN(parseFloat(item.taschengeld)) ? parseFloat(item.taschengeld) : 200;
             const giroPuffer = item.giroPuffer !== undefined && !isNaN(parseFloat(item.giroPuffer)) ? parseFloat(item.giroPuffer) : 40;
             const sparzieleSumme = getTotalGoalDeductionsForMonth(activeMonth, item);
-            const afterAbzuege = Math.max(0, netto - einkaufsGeld - giroPuffer - sparzieleSumme);
-
-            const splitMode = item.restSplitMode || 'none';
-            const splitVal = parseFloat(item.restSplitVal) || 0;
-            const targetId = item.restSplitTargetId || 'sparkonto_main';
-
-            let sparkontoSplit = 0;
-            if (splitMode === 'percent' && splitVal > 0) {
-                const pct = Math.min(100, Math.max(0, splitVal));
-                sparkontoSplit = (afterAbzuege * pct) / 100;
-            } else if (splitMode === 'fixed' && splitVal > 0) {
-                sparkontoSplit = Math.min(afterAbzuege, Math.max(0, splitVal));
-            }
-
-            const notfall = Math.max(0, afterAbzuege - sparkontoSplit);
             const bargeld = parseFloat(item.bargeld) || 0;
+
+            // Keine automatischen Umbuchungen mehr aufs Notfallkonto oder Split-Konto;
+            // Überschuss fließt ab Jan 2027 in sys_surplus, im Dez 2026 bleibt alles bei 0 (Basis 3.900,00 €).
+            const monthlySurplus = isDec2026 ? 0 : getMonthlySurplusFor(activeMonth, item);
+            const gesamtSparen = isDec2026 ? 0 : (monthlySurplus + sparzieleSumme + bargeld + giroPuffer);
             
             return { 
                 netto: Math.round(netto*100)/100, 
                 einkaufsGeld: einkaufsGeld, 
                 giroPuffer: giroPuffer,
                 sparzieleSumme: sparzieleSumme,
-                notfallSparen: Math.round(notfall*100)/100, 
-                sparkontoSplitSparen: Math.round(sparkontoSplit*100)/100,
-                sparkontoSplitTargetId: targetId,
+                notfallSparen: 0, 
+                sparkontoSplitSparen: 0,
+                sparkontoSplitTargetId: SYSTEM_SURPLUS_ID,
                 bargeldSparen: bargeld, 
-                gesamtSparen: Math.round((notfall + sparkontoSplit + sparzieleSumme + bargeld + giroPuffer)*100)/100 
+                gesamtSparen: Math.round(gesamtSparen*100)/100 
             };
         }
 
@@ -3663,22 +3663,17 @@ Regeln:
             let sum = (parseFloat(goal.manualOffset) || 0) + (['notfall', 'freizeit', 'kassette'].includes(goal.id) || goal.type === 'notfall_sub' || goal.type === 'giro_puffer' || isSystemSurplusGoal(goal) ? 0 : (parseFloat(goal.manualCurrent) || 0));
             Object.keys(entries || {}).sort().forEach(k => {
                 if(k <= upto && entries[k]?.booked) {
-                    let calc = calculateValuesFor(entries[k], k);
+                    // Im Dezember 2026 keine weiteren Buchungen mehr (Startstand 3.900,00 €)
+                    if (k <= "2026-12") return;
+
                     let extra = 0;
                     (entries[k]?.extraTransfers || []).forEach(tr => { if(tr.targetId === goal.id) extra += parseFloat(tr.amount) || 0; });
 
                     if (isSystemSurplusGoal(goal)) {
                         sum += getMonthlySurplusFor(k, entries[k]) + extra;
-                    } else if(goal.id === 'notfall') {
-                        sum += calc.notfallSparen + extra;
-                    } else if(goal.type === 'giro_puffer') {
-                        sum += calc.giroPuffer + extra;
                     } else {
-                        let scheduled = (!goal.startMonth || k >= goal.startMonth) ? getActiveDeductionsForGoal(goal, k) : 0;
-                        sum += scheduled + extra;
-                    }
-                    if(calc.sparkontoSplitTargetId === goal.id) {
-                        sum += calc.sparkontoSplitSparen;
+                        // Sonstige Konten: Keine automatischen Umbuchungen mehr, nur noch manuelle Buchungen (extraTransfers)
+                        sum += extra;
                     }
                 }
             });
@@ -3705,35 +3700,23 @@ Regeln:
             let sum = goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : getSavedAmountForGoalUpTo(goal, prevMonthKey);
             let proj = sum, breakdown = [];
             const todayISO = getTodayLocalISO();
-
-            let fixedRate = 0;
-            if (overrideFixedRate !== null) fixedRate = parseFloat(overrideFixedRate) || 0;
-            else if (goal.fixedMonthly !== undefined && goal.fixedMonthly !== null) fixedRate = parseFloat(String(goal.fixedMonthly).replace(',', '.')) || 0;
             
             monthList.forEach(k => {
-                const item = getMonthDataOrFallback(k), calc = calculateValuesFor(item, k);
+                const item = getMonthDataOrFallback(k);
                 let add = 0, isTerminated = false;
                 if (endLimitStr && k >= endLimitStr) isTerminated = true;
                 if (u && u.endDate && k >= u.endDate.slice(0, 7)) isTerminated = true;
 
-                if (!isTerminated) {
+                // Dezember 2026: Keine weiteren Buchungen mehr im Dezember (3.900,00 € Basis bleibt unverändert)
+                if (!isTerminated && k > "2026-12") {
                     let extra = 0;
                     (item.extraTransfers || []).forEach(tr => { if (tr.targetId === goalId) extra += parseFloat(tr.amount) || 0; });
 
                     if (isSystemSurplusGoal(goal)) {
                         add = getMonthlySurplusFor(k, item) + extra;
-                    } else if (goal.id === 'notfall') {
-                        add = calc.notfallSparen + extra;
-                    } else if (goal.type === 'giro_puffer') {
-                        add = calc.giroPuffer + extra;
-                    } else if (goal.id === 'kassette') {
-                        add = calc.bargeldSparen + extra;
                     } else if (goal.id !== 'freizeit') {
-                        let scheduled = fixedRate;
-                        add = scheduled + extra;
-                    }
-                    if (calc.sparkontoSplitTargetId === goalId) {
-                        add += calc.sparkontoSplitSparen;
+                        // Sonstige Konten: Keine automatischen Umbuchungen mehr, nur manuelle Zuweisungen
+                        add = extra;
                     }
                 }
 
@@ -3906,30 +3889,20 @@ Regeln:
                     else if (subKontenRunning[tr.targetId] !== undefined) subKontenRunning[tr.targetId] += tr.amount;
                 });
 
-                runningNotfall += calc.notfallSparen + extraN;
-                const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
-                runningKassette += calc.bargeldSparen;
-
-                if (calc.sparkontoSplitSparen > 0 && subKontenRunning[calc.sparkontoSplitTargetId] !== undefined) {
-                    subKontenRunning[calc.sparkontoSplitTargetId] += calc.sparkontoSplitSparen;
+                if (k > "2026-12") {
+                    runningNotfall += extraN;
                 }
+                const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
 
-                let giroPufferApplied = false;
-                goals.forEach(g => {
-                    if(g.id !== 'notfall' && g.id !== 'kassette' && g.id !== 'freizeit' && subKontenRunning[g.id] !== undefined) {
-                        if (isSystemSurplusGoal(g)) {
-                            subKontenRunning[g.id] += getMonthlySurplusFor(k, item);
-                        } else if(g.type === 'giro_puffer') {
-                            if(!giroPufferApplied && calc.giroPuffer > 0) {
-                                subKontenRunning[g.id] += calc.giroPuffer;
-                                giroPufferApplied = true;
+                if (k > "2026-12") {
+                    goals.forEach(g => {
+                        if(g.id !== 'notfall' && g.id !== 'kassette' && g.id !== 'freizeit' && subKontenRunning[g.id] !== undefined) {
+                            if (isSystemSurplusGoal(g)) {
+                                subKontenRunning[g.id] += getMonthlySurplusFor(k, item);
                             }
-                        } else {
-                            let hasExtra = (item.extraTransfers || []).some(tr => tr.targetId === g.id);
-                            if (!hasExtra) subKontenRunning[g.id] += getActiveDeductionsForGoal(g, k);
                         }
-                    }
-                });
+                    });
+                }
 
                 const activeSplitId = defaultSavingsGoalId || calc.sparkontoSplitTargetId || 'sparkonto_main';
                 const splitTargetStand = subKontenRunning[activeSplitId] || 0;
