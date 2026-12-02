@@ -81,7 +81,7 @@
         .app-creator-sub { font-size: 0.72rem; color: var(--text-sub); margin-bottom: 8px; font-weight: 500; }
         
         .user-bar { display: flex; justify-content: space-between; align-items: center; font-size: 0.72rem; color: var(--text-sub); margin-bottom: 12px; background: var(--card-bg); padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-sm); gap: 6px; flex-wrap: wrap; }
-        .cloud-status { color: var(--accent-green); font-weight: 700; cursor: pointer; }
+        .cloud-status { color: var(--accent-green); font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px; background: var(--accent-soft); border: 1px solid var(--border); user-select: none; -webkit-tap-highlight-color: transparent; position: relative; z-index: 5; }
         
         .tab-bar { display: flex; background: var(--tab-bg); border: 1px solid var(--border); border-radius: 12px; padding: 3px; gap: 3px; overflow-x: auto; margin-top: 4px; scrollbar-width: none; }
         .tab-bar::-webkit-scrollbar { display: none; }
@@ -322,10 +322,10 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.22</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.23</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
-                <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
+                <button type="button" class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</button>
                 <span id="lastUpdateDisplay" style="color:var(--text-sub);">Stand: Nie</span>
                 <div style="display:flex; gap:4px;">
                     <button class="btn-secondary" style="padding: 3px 6px; font-size:0.68rem;" onclick="exportBackupJSON()">💾 Backup</button>
@@ -1154,7 +1154,7 @@
     <!-- MODALE -->
     <div id="expenseModal" class="modal"><div class="modal-content"><div class="card-title">Fixkosten (<span id="modalExpMonth">-</span>)</div><div class="grid" style="gap: 6px; margin-bottom: 10px;"><div class="input-group full"><label>Name</label><input type="text" id="expName"></div><div class="input-group"><label>€</label><input type="number" id="expAmount"></div><div class="input-group"><label>Art</label><select id="expType" onchange="toggleEndDateInput()"><option value="dauer">Dauer</option><option value="einmalig">Einmalig</option></select></div><div class="input-group full" id="endDateGroup"><label>Bis Monat (Vertragsende)</label><input type="month" id="expEndDate"></div><div class="input-group full"><button class="btn-add" onclick="addExpenseItem()">Hinzufügen</button></div></div><div class="history-list" id="expenseItemsList" style="margin-bottom: 10px;"></div><div class="stat-row" style="font-weight: bold; margin-bottom: 10px;"><span>Summe:</span><span id="modalExpTotal" class="val-red">0,00 €</span></div><button class="btn-add" onclick="closeExpenseModal()">Fertig</button></div></div>
     <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
-    <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync (JSONBin)</div><div style="font-size:0.72rem; color:var(--text-sub); margin-bottom:8px;">Trage deine JSONBin-URL (<code>https://api.jsonbin.io/v3/b/DEINE_ID</code>) oder nur deine 24-stellige Bin-ID sowie deinen <strong>X-Master-Key</strong> ein.</div><div class="input-group" style="margin-bottom: 6px;"><label>Bin-URL oder Bin-ID:</label><input type="text" id="cloudSyncUrlInput" placeholder="https://api.jsonbin.io/v3/b/..."></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key (X-Master-Key):</label><input type="password" id="cloudSyncKeyInput" placeholder="$2a$10$..."></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern & Synchronisieren 💾</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Aus Cloud laden (Pull) 📥</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">In Cloud speichern (Push) 📤</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
+    <div id="cloudModal" class="modal" onclick="if(event.target===this)closeCloudModal()"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync (JSONBin)</div><div style="font-size:0.72rem; color:var(--text-sub); margin-bottom:8px;">Trage deine JSONBin-URL (<code>https://api.jsonbin.io/v3/b/DEINE_ID</code>) oder nur deine 24-stellige Bin-ID sowie deinen <strong>X-Master-Key</strong> ein.</div><div class="input-group" style="margin-bottom: 6px;"><label>Bin-URL oder Bin-ID:</label><input type="text" id="cloudSyncUrlInput" placeholder="https://api.jsonbin.io/v3/b/..."></div><div class="input-group" style="margin-bottom: 8px;"><label>API Key (X-Master-Key):</label><input type="password" id="cloudSyncKeyInput" placeholder="$2a$10$..."></div><div id="cloudTestResult" style="display:none; font-size:0.74rem; padding:8px 10px; border-radius:8px; margin-bottom:8px; border:1px solid var(--border); background:var(--bg); line-height:1.4;"></div><button type="button" class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern & Synchronisieren 💾</button><button type="button" class="btn-secondary" onclick="testCloudConnection()" style="width:100%; margin-bottom: 5px; font-weight:700;">Verbindung testen 🔍</button><button type="button" class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Aus Cloud laden (Pull) 📥</button><button type="button" class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">In Cloud speichern (Push) 📤</button><button type="button" class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
     
     <div id="goalModal" class="modal">
         <div class="modal-content">
@@ -1316,7 +1316,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.22";
+        const APP_VERSION = "v6.23";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -2829,12 +2829,78 @@ Regeln:
         }
 
         function openCloudModal() {
-            document.getElementById('cloudSyncUrlInput').value = cloudConfig.url || '';
-            document.getElementById('cloudSyncKeyInput').value = cloudConfig.key || '';
-            document.getElementById('cloudModal').classList.add('active');
+            try {
+                const modal = document.getElementById('cloudModal');
+                const urlInput = document.getElementById('cloudSyncUrlInput');
+                const keyInput = document.getElementById('cloudSyncKeyInput');
+                const resBox = document.getElementById('cloudTestResult');
+                if (!modal) {
+                    alert('Hinweis: Cloud-Fenster wurde im HTML nicht gefunden. Bitte Seite neu laden (Strg+F5).');
+                    return;
+                }
+                if (urlInput) urlInput.value = (cloudConfig && cloudConfig.url) ? cloudConfig.url : '';
+                if (keyInput) keyInput.value = (cloudConfig && cloudConfig.key) ? cloudConfig.key : '';
+                if (resBox) { resBox.style.display = 'none'; resBox.innerHTML = ''; }
+                modal.style.display = 'flex';
+                modal.classList.add('active');
+            } catch (err) {
+                alert('Fehler beim Öffnen von Cloud-Sync: ' + err.message);
+            }
         }
         function closeCloudModal() {
-            document.getElementById('cloudModal').classList.remove('active');
+            const modal = document.getElementById('cloudModal');
+            if (modal) {
+                modal.classList.remove('active');
+                modal.style.display = '';
+            }
+        }
+        function showCloudTestMessage(htmlMsg, isError = false) {
+            const resBox = document.getElementById('cloudTestResult');
+            if (!resBox) return;
+            resBox.style.display = 'block';
+            resBox.style.borderColor = isError ? 'var(--accent-red)' : 'var(--accent-green)';
+            resBox.style.color = isError ? 'var(--accent-red)' : 'var(--accent-green)';
+            resBox.innerHTML = htmlMsg;
+        }
+        async function testCloudConnection() {
+            const rawUrl = (document.getElementById('cloudSyncUrlInput')?.value || '').trim();
+            const rawKey = (document.getElementById('cloudSyncKeyInput')?.value || '').trim();
+            if (!rawUrl) {
+                showCloudTestMessage('⚠️ Bitte zuerst eine JSONBin-URL oder 24-stellige Bin-ID eingeben.', true);
+                return;
+            }
+            const testUrl = normalizeCloudUrl(rawUrl, false);
+            const headers = {};
+            if (rawKey) {
+                if (testUrl.toLowerCase().includes('jsonbin.io')) {
+                    if (/^\$2[aby]\$/i.test(rawKey)) {
+                        headers["X-Master-Key"] = rawKey;
+                    } else {
+                        headers["X-Access-Key"] = rawKey;
+                    }
+                    headers["X-Bin-Meta"] = "false";
+                } else {
+                    headers["X-Master-Key"] = rawKey;
+                    headers["Authorization"] = "Bearer " + rawKey;
+                }
+            }
+            showCloudTestMessage('⏳ Teste Verbindung zu <code>' + escapeHtml(testUrl) + '</code> ...', false);
+            try {
+                const res = await fetch(testUrl, { method: 'GET', headers });
+                if (res.ok) {
+                    const keyType = /^\$2[aby]\$/i.test(rawKey) ? 'X-Master-Key' : (rawKey ? 'X-Access-Key' : 'Kein Key (Public Bin)');
+                    showCloudTestMessage('✅ <strong>Verbindung erfolgreich!</strong> (HTTP ' + res.status + ', Auth: ' + keyType + '). Klicke jetzt auf <em>Speichern & Synchronisieren</em>.', false);
+                } else {
+                    let detail = '';
+                    try { const j = await res.json(); detail = j.message ? ' – ' + escapeHtml(j.message) : ''; } catch(e) {}
+                    let hint = '';
+                    if (res.status === 401 || res.status === 403) hint = '<br>Tipp: Prüfe, ob du deinen <strong>X-Master-Key</strong> (beginnt mit <code>$2a$10$...</code>) ohne Leerzeichen eingetragen hast.';
+                    else if (res.status === 404) hint = '<br>Tipp: Die Bin-ID existiert nicht oder gehört zu einem anderen Account.';
+                    showCloudTestMessage('❌ <strong>Fehler HTTP ' + res.status + '</strong>' + detail + hint, true);
+                }
+            } catch (err) {
+                showCloudTestMessage('❌ <strong>Netzwerk-/CORS-Fehler:</strong> ' + escapeHtml(err.message) + '<br>Tipp: Prüfe Internetverbindung, Adblocker oder URL-Format.', true);
+            }
         }
         function normalizeCloudUrl(rawUrl, isPut = false) {
             let u = (rawUrl || '').trim();
@@ -2861,7 +2927,7 @@ Regeln:
             if (key) {
                 const url = normalizeCloudUrl(cloudConfig.url, true).toLowerCase();
                 if (url.includes('jsonbin.io')) {
-                    if (key.startsWith('$2a$') || key.startsWith('$2b$') || key.startsWith('$2y$')) {
+                    if (/^\$2[aby]\$/i.test(key)) {
                         headers["X-Master-Key"] = key;
                     } else {
                         headers["X-Access-Key"] = key;
