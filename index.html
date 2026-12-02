@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.18</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.22</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1154,7 +1154,7 @@
     <!-- MODALE -->
     <div id="expenseModal" class="modal"><div class="modal-content"><div class="card-title">Fixkosten (<span id="modalExpMonth">-</span>)</div><div class="grid" style="gap: 6px; margin-bottom: 10px;"><div class="input-group full"><label>Name</label><input type="text" id="expName"></div><div class="input-group"><label>€</label><input type="number" id="expAmount"></div><div class="input-group"><label>Art</label><select id="expType" onchange="toggleEndDateInput()"><option value="dauer">Dauer</option><option value="einmalig">Einmalig</option></select></div><div class="input-group full" id="endDateGroup"><label>Bis Monat (Vertragsende)</label><input type="month" id="expEndDate"></div><div class="input-group full"><button class="btn-add" onclick="addExpenseItem()">Hinzufügen</button></div></div><div class="history-list" id="expenseItemsList" style="margin-bottom: 10px;"></div><div class="stat-row" style="font-weight: bold; margin-bottom: 10px;"><span>Summe:</span><span id="modalExpTotal" class="val-red">0,00 €</span></div><button class="btn-add" onclick="closeExpenseModal()">Fertig</button></div></div>
     <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
-    <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync</div><div class="input-group" style="margin-bottom: 6px;"><label>URL:</label><input type="text" id="cloudSyncUrlInput"></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key:</label><input type="password" id="cloudSyncKeyInput"></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Laden (Pull)</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">Speichern (Push)</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
+    <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync (JSONBin)</div><div style="font-size:0.72rem; color:var(--text-sub); margin-bottom:8px;">Trage deine JSONBin-URL (<code>https://api.jsonbin.io/v3/b/DEINE_ID</code>) oder nur deine 24-stellige Bin-ID sowie deinen <strong>X-Master-Key</strong> ein.</div><div class="input-group" style="margin-bottom: 6px;"><label>Bin-URL oder Bin-ID:</label><input type="text" id="cloudSyncUrlInput" placeholder="https://api.jsonbin.io/v3/b/..."></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key (X-Master-Key):</label><input type="password" id="cloudSyncKeyInput" placeholder="$2a$10$..."></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern & Synchronisieren 💾</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Aus Cloud laden (Pull) 📥</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">In Cloud speichern (Push) 📤</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
     
     <div id="goalModal" class="modal">
         <div class="modal-content">
@@ -1316,7 +1316,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.21";
+        const APP_VERSION = "v6.22";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -2828,13 +2828,26 @@ Regeln:
             }
         }
 
-        function openCloudModal() { document.getElementById('cloudSyncUrlInput').value = cloudConfig.url || ''; document.getElementById('cloudSyncKeyInput').value = cloudConfig.key || ''; document.getElementById('cloudModal').classList.add('active'); }
-        function closeCloudModal() { document.getElementById('cloudModal').classList.remove('active'); }
+        function openCloudModal() {
+            document.getElementById('cloudSyncUrlInput').value = cloudConfig.url || '';
+            document.getElementById('cloudSyncKeyInput').value = cloudConfig.key || '';
+            document.getElementById('cloudModal').classList.add('active');
+        }
+        function closeCloudModal() {
+            document.getElementById('cloudModal').classList.remove('active');
+        }
         function normalizeCloudUrl(rawUrl, isPut = false) {
             let u = (rawUrl || '').trim();
             if (!u) return '';
+            // Falls der Nutzer nur die reine JSONBin Bin-ID (24-stelliger Hex-Code) eingegeben hat:
+            if (/^[a-f0-9]{24}$/i.test(u)) {
+                u = 'https://api.jsonbin.io/v3/b/' + u;
+            }
+            if (!/^https?:\/\//i.test(u)) {
+                u = 'https://' + u;
+            }
             if (u.includes('api.jsonbin.io')) {
-                u = u.replace(/\/latest\/?$/i, '');
+                u = u.replace(/\/latest\/?$/i, '').replace(/\/+$/, '');
                 if (!isPut) {
                     u = u + '/latest';
                 }
@@ -2846,13 +2859,14 @@ Regeln:
             if (includeContentType) headers["Content-Type"] = "application/json";
             const key = (cloudConfig.key || '').trim();
             if (key) {
-                const url = (cloudConfig.url || '').toLowerCase();
+                const url = normalizeCloudUrl(cloudConfig.url, true).toLowerCase();
                 if (url.includes('jsonbin.io')) {
-                    if (key.startsWith('$2a$') || key.startsWith('$2b$')) {
+                    if (key.startsWith('$2a$') || key.startsWith('$2b$') || key.startsWith('$2y$')) {
                         headers["X-Master-Key"] = key;
                     } else {
                         headers["X-Access-Key"] = key;
                     }
+                    headers["X-Bin-Meta"] = "false";
                 } else {
                     headers["X-Master-Key"] = key;
                     headers["Authorization"] = "Bearer " + key;
@@ -2887,10 +2901,19 @@ Regeln:
             };
         }
         function saveCloudConfig() {
-            cloudConfig.url = normalizeCloudUrl(document.getElementById('cloudSyncUrlInput').value, true);
-            cloudConfig.key = document.getElementById('cloudSyncKeyInput').value.trim();
+            const rawUrl = document.getElementById('cloudSyncUrlInput').value.trim();
+            const rawKey = document.getElementById('cloudSyncKeyInput').value.trim();
+            cloudConfig.url = normalizeCloudUrl(rawUrl, true);
+            cloudConfig.key = rawKey;
             localStorage.setItem('finanz_cloud_config', JSON.stringify(cloudConfig));
-            closeCloudModal(); updateCloudStatusLabel(); showToast('Cloud-Konfiguration gespeichert! ☁️'); syncWithCloudNow(false);
+            closeCloudModal();
+            updateCloudStatusLabel();
+            if (!cloudConfig.url) {
+                showToast('Cloud-URL entfernt (Lokal-Modus).');
+                return;
+            }
+            showToast('Cloud-Konfiguration gespeichert! ☁️');
+            syncWithCloudNow(false);
         }
         function updateCloudStatusLabel(state = null) {
             const el = document.getElementById('cloudStatusLabel') || document.querySelector('.cloud-status');
@@ -2923,8 +2946,8 @@ Regeln:
             const headers = buildCloudHeaders(true);
             let payloadStr = JSON.stringify(buildCloudPayload(false));
             let trimmedAttachments = false;
-            // JSONBin Free Limit ist 100 KB (102400 Bytes) -> bei > 92 KB automatisch große Belege/PDFs für die Cloud auslassen
-            if (putUrl.includes('jsonbin.io') && new Blob([payloadStr]).size > 92000) {
+            // JSONBin Free Limit ist 100 KB (102400 Bytes) -> bei > 90 KB automatisch große Belege/PDFs für die Cloud auslassen
+            if (putUrl.includes('jsonbin.io') && new Blob([payloadStr]).size > 90000) {
                 payloadStr = JSON.stringify(buildCloudPayload(true));
                 trimmedAttachments = true;
             }
@@ -2946,7 +2969,7 @@ Regeln:
                 }
             } catch (err) { 
                 updateCloudStatusLabel('error');
-                if (!isBackground) alert('Cloud Sync Fehler: ' + err.message); 
+                if (!isBackground) alert('Cloud Sync Fehler: ' + err.message + '\n\nBitte prüfe Bin-URL/ID und Master-Key unter Cloud-Sync.'); 
             }
         }
 
@@ -2959,32 +2982,58 @@ Regeln:
                 const response = await fetch(getUrl, { method: 'GET', headers: headers });
                 if (response.ok) {
                     const jsonRes = await response.json();
-                    const remoteData = jsonRes.record ? jsonRes.record : jsonRes;
-                    if (remoteData && (remoteData.entries || remoteData.goals || remoteData.lineupEvents)) {
-                        if (remoteData.entries) {
+                    const remoteData = (jsonRes && jsonRes.record && typeof jsonRes.record === 'object') ? jsonRes.record : jsonRes;
+                    if (remoteData && typeof remoteData === 'object' && (remoteData.entries || remoteData.goals || remoteData.lineupEvents || remoteData.haushaltItems)) {
+                        if (remoteData.entries && typeof remoteData.entries === 'object') {
                             entries = {}; 
-                            Object.keys(remoteData.entries).forEach(k => { if(k >= "2026-12") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
+                            Object.keys(remoteData.entries).forEach(k => {
+                                if (k >= "2026-12") {
+                                    entries[k] = remoteData.entries[k];
+                                    entries[k].extraTransfers = entries[k].extraTransfers || [];
+                                }
+                            });
                         }
-                        if(remoteData.goals) { goals = remoteData.goals; } ensureSystemSurplusGoal();
-                        if(remoteData.transfersList) transfersList = remoteData.transfersList;
-                        if(remoteData.urlaubeList) urlaubeList = remoteData.urlaubeList;
-                        if(remoteData.activeUrlaubGoalId) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
-                        if(remoteData.cashBreakdown) cashBreakdown = remoteData.cashBreakdown;
-                        if(remoteData.haushaltItems) {
+                        if (Array.isArray(remoteData.goals)) { goals = remoteData.goals; }
+                        ensureSystemSurplusGoal();
+                        if (Array.isArray(remoteData.transfersList)) transfersList = remoteData.transfersList;
+                        if (Array.isArray(remoteData.urlaubeList)) urlaubeList = remoteData.urlaubeList;
+                        if (remoteData.activeUrlaubGoalId !== undefined) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
+                        if (remoteData.cashBreakdown && typeof remoteData.cashBreakdown === 'object') cashBreakdown = remoteData.cashBreakdown;
+                        if (Array.isArray(remoteData.haushaltItems)) {
                             const localReceipts = {};
                             (haushaltItems || []).forEach(it => { if (it && it.id && it.receipt) localReceipts[it.id] = it.receipt; });
                             haushaltItems = remoteData.haushaltItems.map(it => (!it.receipt && it.id && localReceipts[it.id]) ? { ...it, receipt: localReceipts[it.id] } : it);
                         }
-                        if(remoteData.debtOverrides) debtOverrides = remoteData.debtOverrides;
-                        if(remoteData.dsstevDocs && remoteData.dsstevDocs.length > 0) dsstevDocs = remoteData.dsstevDocs;
-                        if(remoteData.lineupEvents) lineupEvents = remoteData.lineupEvents;
-                        if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
-                        if(remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
+                        if (remoteData.debtOverrides && typeof remoteData.debtOverrides === 'object') debtOverrides = remoteData.debtOverrides;
+                        if (Array.isArray(remoteData.dsstevDocs) && remoteData.dsstevDocs.length > 0) dsstevDocs = remoteData.dsstevDocs;
+                        if (Array.isArray(remoteData.lineupEvents)) lineupEvents = remoteData.lineupEvents;
+                        if (remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
+                        if (remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
                         
-                        saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
+                        saveLocally();
+                        if (syncTimeout) { clearTimeout(syncTimeout); syncTimeout = null; }
+                        loadMonthData();
+                        renderHistory();
+                        renderGoals();
+                        renderHaushaltView();
+                        renderJahresView();
+                        checkUrlaubTabVisibility();
+                        loadCashBreakdownToUI();
+                        updateSubKontoDropdowns();
+                        renderSchuldenView();
+                        renderAbrechnungenDocs();
+                        updateCalendarBudgetDisplay();
+                        renderLineupView();
+                        populateRestSplitDropdown();
                         updateCloudStatusLabel('ok');
                         if (!isSilent) showToast('Daten erfolgreich aus der Cloud geladen! 📥');
-                    } else throw new Error('Ungültiges Datenformat in der Cloud.');
+                    } else if (remoteData && Object.keys(remoteData).length === 0) {
+                        // Frischer, noch leerer JSONBin-Speicher -> aktuelle lokale Daten direkt hochladen
+                        updateCloudStatusLabel('ok');
+                        await syncWithCloudNow(isSilent);
+                    } else {
+                        throw new Error('Ungültiges Datenformat in der Cloud.');
+                    }
                 } else {
                     let detail = '';
                     try { const errJson = await response.json(); detail = errJson.message ? ' (' + errJson.message + ')' : ''; } catch(e) {}
@@ -2992,7 +3041,7 @@ Regeln:
                 }
             } catch (err) {
                 updateCloudStatusLabel('error');
-                if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message);
+                if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message + '\n\nBitte prüfe Bin-URL/ID und Master-Key unter Cloud-Sync.');
             }
         }
 
