@@ -245,7 +245,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17.6</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1029,7 +1029,7 @@
 
     <!-- MODALE -->
     <div id="expenseModal" class="modal"><div class="modal-content"><div class="card-title">Fixkosten (<span id="modalExpMonth">-</span>)</div><div class="grid" style="gap: 6px; margin-bottom: 10px;"><div class="input-group full"><label>Name</label><input type="text" id="expName"></div><div class="input-group"><label>€</label><input type="number" id="expAmount"></div><div class="input-group"><label>Art</label><select id="expType" onchange="toggleEndDateInput()"><option value="dauer">Dauer</option><option value="einmalig">Einmalig</option></select></div><div class="input-group full" id="endDateGroup"><label>Bis Monat (Vertragsende)</label><input type="month" id="expEndDate"></div><div class="input-group full"><button class="btn-add" onclick="addExpenseItem()">Hinzufügen</button></div></div><div class="history-list" id="expenseItemsList" style="margin-bottom: 10px;"></div><div class="stat-row" style="font-weight: bold; margin-bottom: 10px;"><span>Summe:</span><span id="modalExpTotal" class="val-red">0,00 €</span></div><button class="btn-add" onclick="closeExpenseModal()">Fertig</button></div></div>
-    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;">Überspringen</button></div></div>
+    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
     <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync</div><div class="input-group" style="margin-bottom: 6px;"><label>URL:</label><input type="text" id="cloudSyncUrlInput"></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key:</label><input type="password" id="cloudSyncKeyInput"></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Laden (Pull)</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">Speichern (Push)</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
     
     <div id="goalModal" class="modal">
@@ -1039,7 +1039,7 @@
             <div class="input-group" style="margin-bottom: 6px;"><label>Dauerauftrag (€/Mo):</label><input type="number" id="modalFixedMonthlyInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>End-Monat:</label><input type="month" id="modalEndMonthInput" onchange="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Stand (Aktuell / Geplant):</label><span><strong id="modalCurrentInputDisplay">0</strong> / <span id="modalPlannedStandDisplay">0</span></span></div>
-            <div class="input-group" style="margin-bottom: 6px;"><input type="number" id="modalCurrentInput" style="display:none;"></div>
+            
             
             <div style="background:var(--accent-red-soft); border:1px solid var(--accent-red); padding:10px; border-radius:10px; margin-bottom:10px;">
                 <label style="color:var(--accent-red); font-weight:bold;">🗑️ Ziel ab Monat stoppen & Beträge verschieben</label>
@@ -1164,7 +1164,7 @@
     </div>
 
     <script>
-        const APP_VERSION = "v6.17";
+        const APP_VERSION = "v6.17.6";
         const creditorsData = [
             { id: 1, name: "Schulz & Partner", bank: "Hannoversche Volksbank", iban: "DE21 2519 0001 0782 4955 00", ref: "Mandant 27380", start: "2024-07", months: 40, rate: 50.00, total: 1975.41 },
             { id: 2, name: "EOS Deutscher Inkasso-Dienst", bank: "Postbank Giro", iban: "DE14 2001 0020 0387 4392 09", ref: "67772587401", start: "2024-06", months: 60, rate: 18.93, total: 1135.56 },
@@ -1246,7 +1246,7 @@
         // AKTUELLER ANKER-MONAT (FÜR SCHNELL-RÜCKSPRUNG)
         // ==========================================
         function getAnchorCurrentMonthKey() {
-            const realNowMonth = new Date().toISOString().slice(0, 7);
+            const realNowMonth = getTodayLocalISO().slice(0, 7);
             return realNowMonth >= "2027-01" ? realNowMonth : "2027-01";
         }
 
@@ -1529,7 +1529,7 @@
 
         async function analyzeFlyerWithGemini(file, onStatusUpdate) {
             const { base64, mimeType } = await fileToBase64Pure(file);
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             const tomorrowDate = new Date();
             tomorrowDate.setDate(tomorrowDate.getDate() + 1);
             const tomorrowStr = tomorrowDate.toISOString().slice(0, 10);
@@ -1706,7 +1706,7 @@ Regeln:
             
             let currentLoc = "Bierkönig";
             let events = [];
-            let currentDate = new Date().toISOString().slice(0, 10);
+            let currentDate = getTodayLocalISO();
 
             const dateMatch = cleanRaw.match(/\b(0?[1-9]|[12]\d|3[01])[\.\/](0?[1-9]|1[0-2])[\.\/]?(20\d{2})?\b/);
             if (dateMatch) {
@@ -1823,7 +1823,7 @@ Regeln:
         }
 
         function clearPastLineupEntries() {
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             if (confirm('Alle Auftritte vor heute (' + todayStr + ') löschen?')) {
                 lineupEvents = lineupEvents.filter(e => e.date >= todayStr);
                 saveLocally();
@@ -2514,13 +2514,54 @@ Regeln:
         function calcClear() { calcVal = "0"; calcDisplayUpdate(); }
         function calcAppend(char) { calcVal = (calcVal === "0" && char !== '.' && char !== '%') ? char : calcVal + char; calcDisplayUpdate(); }
         function calcBack() { calcVal = calcVal.length > 1 ? calcVal.slice(0, -1) : "0"; calcDisplayUpdate(); }
+        function safeEvalMath(expr) {
+            const tokens = expr.replace(/\s+/g, '').match(/(\d+\.\d+|\d+|\.\d+|[\+\-\*\/\(\)])/g);
+            if (!tokens || tokens.join('') !== expr.replace(/\s+/g, '')) throw new Error('Invalid');
+            let pos = 0;
+            function parseExpr() {
+                let left = parseTerm();
+                while (tokens[pos] === '+' || tokens[pos] === '-') {
+                    const op = tokens[pos++];
+                    const right = parseTerm();
+                    left = op === '+' ? left + right : left - right;
+                }
+                return left;
+            }
+            function parseTerm() {
+                let left = parseFactor();
+                while (tokens[pos] === '*' || tokens[pos] === '/') {
+                    const op = tokens[pos++];
+                    const right = parseFactor();
+                    if (op === '/' && right === 0) throw new Error('Div0');
+                    left = op === '*' ? left * right : left / right;
+                }
+                return left;
+            }
+            function parseFactor() {
+                if (tokens[pos] === '+') { pos++; return parseFactor(); }
+                if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+                if (tokens[pos] === '(') {
+                    pos++;
+                    const val = parseExpr();
+                    if (tokens[pos++] !== ')') throw new Error('Paren');
+                    return val;
+                }
+                const num = parseFloat(tokens[pos++]);
+                if (isNaN(num)) throw new Error('NaN');
+                return num;
+            }
+            const res = parseExpr();
+            if (pos !== tokens.length || !isFinite(res)) throw new Error('Syntax');
+            return res;
+        }
+
         function calcResult() {
             try {
                 let expr = calcVal.replace(/×/g, '*').replace(/÷/g, '/');
                 expr = expr.replace(/(\d+(?:\.\d+)?)\s*([\+\-])\s*(\d+(?:\.\d+)?)%/g, (m, b, o, p) => b + ' ' + o + ' ' + ((parseFloat(b)*parseFloat(p))/100));
                 expr = expr.replace(/(\d+(?:\.\d+)?)\s*([\*\/])\s*(\d+(?:\.\d+)?)%/g, (m, b, o, p) => b + ' ' + o + ' ' + (parseFloat(p)/100));
                 expr = expr.replace(/(\d+(?:\.\d+)?)%/g, (m, p) => (parseFloat(p)/100));
-                calcVal = String(Math.round(eval(expr) * 10000) / 10000);
+                calcVal = String(Math.round(safeEvalMath(expr) * 10000) / 10000);
             } catch(e) { calcVal = "Fehler"; }
             calcDisplayUpdate();
         }
@@ -2553,7 +2594,7 @@ Regeln:
         }
 
         function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, sparkontoOverrides, dsstevDocs, lineupEvents, geminiApiKey }, null, 2));
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, sparkontoOverrides, dsstevDocs, lineupEvents }, null, 2));
             const dl = document.createElement('a'); dl.setAttribute("href", dataStr); dl.setAttribute("download", `Finanzplan_Backup.json`);
             document.body.appendChild(dl); dl.click(); dl.remove();
         }
@@ -2602,7 +2643,7 @@ Regeln:
             const name = document.getElementById('quickAddName').value.trim();
             const amt = parseFloat(document.getElementById('quickAddAmount').value);
             if(!name || isNaN(amt) || amt <= 0) return alert('Bitte Bezeichnung und Betrag für die Blitz-Ausgabe eingeben!');
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayStr = getTodayLocalISO();
             haushaltItems.push({ id: Date.now(), name, amount: amt, category: "🛒 Lebensmittel", date: todayStr, type: 'expense', receipt: null });
             document.getElementById('quickAddName').value = '';
             document.getElementById('quickAddAmount').value = '';
@@ -3123,11 +3164,13 @@ Regeln:
             return Math.round(net * 100) / 100;
         }
 
-        function getSavedAmountForGoalUpTo(goal, upto) {
+        function getPrevMonthKey(k) {
+            const [y, m] = k.split('-').map(Number);
+            return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2, '0')}`;
+        }
+
+        function getRawSavedAmountForGoalUpTo(goal, upto) {
             if(!goal) return 0;
-            if(sparkontoOverrides && sparkontoOverrides[goal.id] !== undefined && sparkontoOverrides[goal.id] !== null && sparkontoOverrides[goal.id] !== '') {
-                return Math.max(0, Math.round(parseFloat(sparkontoOverrides[goal.id]) * 100) / 100);
-            }
             if(goal.id === 'kassette') return parseFloat(goal.manualCurrent || 0);
             if(goal.id === 'freizeit') return 0;
 
@@ -3163,6 +3206,14 @@ Regeln:
             return Math.max(0, Math.round((sum + diff + duePlannedNet) * 100) / 100);
         }
 
+        function getSavedAmountForGoalUpTo(goal, upto) {
+            if(!goal) return 0;
+            if(sparkontoOverrides && sparkontoOverrides[goal.id] !== undefined && sparkontoOverrides[goal.id] !== null && sparkontoOverrides[goal.id] !== '') {
+                return Math.max(0, Math.round(parseFloat(sparkontoOverrides[goal.id]) * 100) / 100);
+            }
+            return getRawSavedAmountForGoalUpTo(goal, upto);
+        }
+
         function getGoalData(goalId, overrideFixedRate = null, overrideEndDate = null) {
             const goal = goals.find(g => g.id === goalId); if(!goal) return { total: 0, projectedTotal: 0, breakdown: [] };
             
@@ -3170,7 +3221,8 @@ Regeln:
             const u = urlaubeList.find(item => item.goalId === goalId);
             if (u && u.endDate) endLimitStr = u.endDate.slice(0, 7);
 
-            let base = getSelectedMonthKey();
+            const activeM = getSelectedMonthKey();
+            let base = activeM;
             let monthList = [];
             let sim = goal.startMonth && goal.startMonth < base ? goal.startMonth : base;
             const currentYear = parseInt(base.split('-')[0]) || 2027;
@@ -3179,15 +3231,19 @@ Regeln:
             while (sim <= maxPlanningMonth) { monthList.push(sim); sim = getNextMonthKey(sim); }
 
             const hasManualOverride = (sparkontoOverrides && sparkontoOverrides[goalId] !== undefined && sparkontoOverrides[goalId] !== null && sparkontoOverrides[goalId] !== '');
-            let sum = hasManualOverride ? parseFloat(sparkontoOverrides[goalId]) : (goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : parseFloat(goal.manualOffset || goal.manualCurrent || 0));
-            let proj = sum, breakdown = [];
+            const startPrevMonth = getPrevMonthKey(monthList[0]);
+            let initialBalance = hasManualOverride
+                ? Math.max(0, Math.round(parseFloat(sparkontoOverrides[goalId]) * 100) / 100)
+                : getRawSavedAmountForGoalUpTo(goal, startPrevMonth);
+
+            let sum = initialBalance;
+            let proj = initialBalance, breakdown = [];
             const todayISO = getTodayLocalISO();
 
             let fixedRate = 0;
             if (overrideFixedRate !== null) fixedRate = parseFloat(overrideFixedRate) || 0;
             else if (goal.fixedMonthly !== undefined && goal.fixedMonthly !== null) fixedRate = parseFloat(String(goal.fixedMonthly).replace(',', '.')) || 0;
             
-            const activeM = getSelectedMonthKey();
             const hasLiveForm = !!document.getElementById('gehaltInput');
 
             monthList.forEach(k => {
@@ -3250,27 +3306,35 @@ Regeln:
 
                 const monthlyNetWithoutEvents = add + transferDiff;
                 const netChange = monthlyNetWithoutEvents + plannedInSum - plannedOutSum;
-                if (!hasManualOverride || !item.booked) {
+
+                // If a manual override is set for the current anchor month, don't re-add that anchor month's already-counted rate,
+                // ONLY add future months (k > activeM) to the projection!
+                if (hasManualOverride) {
+                    if (k > activeM) {
+                        proj += netChange;
+                    }
+                } else {
                     proj += netChange;
-                }
-                if (!hasManualOverride) {
-                    if(item.booked) {
-                        sum += netChange;
-                    } else {
-                        sum += dueEventsNet;
+                    if (k <= activeM) {
+                        if (item.booked) {
+                            sum += netChange;
+                        } else {
+                            sum += dueEventsNet;
+                        }
                     }
                 }
+
                 breakdown.push({ 
                     month: k, 
-                    amount: add + transferDiff, 
-                    plannedOut: plannedOutSum, 
+                    amount: (hasManualOverride && k <= activeM) ? 0 : (add + transferDiff), 
+                    plannedOut: (hasManualOverride && k <= activeM) ? 0 : plannedOutSum, 
                     plannedOutNotes: plannedOutEvents.map(pe => pe.note || 'Ausgabe').join(', '), 
-                    plannedIn: plannedInSum,
+                    plannedIn: (hasManualOverride && k <= activeM) ? 0 : plannedInSum,
                     plannedInNotes: plannedInEvents.map(pe => pe.note || 'Einnahme').join(', '),
-                    totalSoFar: proj 
+                    totalSoFar: Math.round(proj * 100) / 100
                 });
             });
-            return { total: (goal.id === 'kassette'?goal.manualCurrent:sum), projectedTotal: proj, breakdown };
+            return { total: (goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : Math.round(sum * 100) / 100), projectedTotal: Math.round(proj * 100) / 100, breakdown };
         }
         function getSavedAmountForGoal(goal) { return goal ? getGoalData(goal.id).total : 0; }
 
@@ -3730,7 +3794,6 @@ Regeln:
             
             const cur = getSavedAmountForGoalUpTo(g, getSelectedMonthKey());
             document.getElementById('modalCurrentInputDisplay').innerText = cur.toFixed(2) + ' €';
-            document.getElementById('modalCurrentInput').value = cur;
             
             const sel = document.getElementById('transferTargetSelect'); sel.innerHTML = '';
             const stornoSel = document.getElementById('stornoTargetSelect'); stornoSel.innerHTML = '';
@@ -3748,12 +3811,6 @@ Regeln:
             g.target = parseFloat(document.getElementById('modalTargetInput').value) || 0;
             g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
             g.endDate = document.getElementById('modalEndMonthInput').value || null;
-            const cur = parseFloat(document.getElementById('modalCurrentInput').value);
-            if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined && !isNaN(cur)) {
-                sparkontoOverrides[g.id] = Math.round(cur * 100) / 100;
-            } else {
-                if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') g.manualOffset = cur; else g.manualCurrent = cur;
-            }
             saveLocally(); renderGoals(); renderHistory(); closeModal();
         }
         function deleteCurrentModalGoal() {
