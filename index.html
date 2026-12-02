@@ -235,7 +235,7 @@
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Optik-Feinschliff v6.18 */
+        /* Optik-Feinschliff v6.21 */
         header h1 {
             background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
             -webkit-background-clip: text;
@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.18</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.21</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -432,36 +432,7 @@
                     <div class="input-group"><label>Giro-Puffer (€) 🏦</label><input type="number" id="giroPufferInput" placeholder="40" value="40" oninput="autoSaveLive()"></div>
                     <div class="input-group full"><label>Bargeld Kasse (€) 🪙</label><input type="number" id="bargeldInput" placeholder="0" oninput="autoSaveLive()"></div>
 
-                    <!-- RESTGELD-AUFTEILUNG (NOTFALLKONTO VS. SPARKONTO / ZIEL) -->
-                    <div class="input-group full" style="background: var(--accent-green-soft); border: 1.5px solid var(--accent-green); padding: 10px; border-radius: 10px; margin-top: 4px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                            <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin:0;">🛡️ Automatisches Restgeld-Sparkonto</label>
-                            <span class="badge badge-booked" style="font-size:0.65rem;">Auto-Ziel aktiv 🔒</span>
-                        </div>
-                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Dein festes Standard-Sparkonto gilt automatisch für alle Monate, das Haushaltsbuch & den Monatsabschluss – inklusive Live-Hochrechnung:</div>
-                        <div class="grid" style="gap: 6px;">
-                            <div class="input-group full" style="margin-bottom:0;">
-                                <label>🔒 Festes Standard-Sparkonto (für alle Restgeld-Buchungen):</label>
-                                <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select>
-                            </div>
-                            <div class="input-group full" id="restSplitModeGroup" style="margin-bottom:0;">
-                                <label>Monats-Restgeld Aufteilung</label>
-                                <select id="restSplitModeInput" onchange="autoSaveLive()">
-                                    <option value="none">100% automatisch (Notfallkonto / Standard-Sparkonto)</option>
-                                    <option value="percent">Prozentsatz (%) ins Standard-Sparkonto abzweigen</option>
-                                    <option value="fixed">Feste Summe (€) ins Standard-Sparkonto abzweigen</option>
-                                </select>
-                            </div>
-                            <div class="input-group" id="restSplitValGroup" style="margin-bottom:0; display:none;">
-                                <label id="restSplitValLabel">Wert (% oder €)</label>
-                                <input type="number" id="restSplitValInput" placeholder="0" value="0" oninput="autoSaveLive()">
-                            </div>
-                        </div>
-                        <div id="defaultSavingsProjectionBanner" style="margin-top:8px; background:var(--card-bg); border:1px solid var(--accent-green); border-radius:8px; padding:7px 9px; font-size:0.72rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:4px;">
-                            <span>📈 Hochrechnung <strong id="defaultSavingsTargetNameLabel">Sparkonto</strong>:</span>
-                            <span>Aktuell: <strong id="defaultSavingsCurDisplay" class="sensitive-val">0,00 €</strong> • Ende 2027: <strong id="defaultSavingsProjDisplay" class="val-highlight">0,00 €</strong></span>
-                        </div>
-                    </div>
+
 
                     <!-- MONATS-NOTIZ -->
                     <div class="input-group full">
@@ -481,15 +452,7 @@
                     <span id="resGiroPufferDisplay" class="sensitive-val" style="font-weight:bold; color:var(--accent);">-40,00 €</span>
                 </div>
                 <div class="stat-row" id="resNotfallRow" style="background:var(--accent-green-soft); padding:7px 8px; border-radius:6px;"><span>🛡️ Notfallkonto (Restgeld automatisch):</span><span id="resNotfallAbzug" class="val-highlight">0,00 €</span></div>
-                <div class="stat-row" id="resSparkontoSplitRow" style="display:none; background:var(--accent-soft); padding:7px 8px; border-radius:6px; margin-top:4px;">
-                    <span id="resSparkontoSplitLabel" style="font-weight:700; color:var(--accent);">💰 Sparkonto-Anteil:</span>
-                    <span id="resSparkontoSplitAbzug" class="sensitive-val" style="font-weight:bold; color:var(--accent);">+0,00 €</span>
-                </div>
                 <div id="sparzieleBreakdownContainer"></div>
-                <div class="stat-row" style="background: var(--card-sub); padding: 7px 8px; border-radius: 6px; border: 1px solid var(--border); margin-top: 6px;">
-                    <span>🏦 Sparpakete Abzug (Ziele):</span><span id="resSparzieleAbzug" class="val-red">-0,00 €</span>
-                </div>
-                <div class="stat-row"><span>Bargeld-Kassette 🪙:</span><span id="resBargeld" class="val-orange">0,00 €</span></div>
             </div>
 
             <details class="card">
@@ -1316,7 +1279,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.20";
+        const APP_VERSION = "v6.21";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -2964,6 +2927,12 @@ Regeln:
 
         function autoSaveLive() {
             const m = getSelectedMonthKey(); if(!m) return;
+            const splitModeEl = document.getElementById('restSplitModeInput');
+            const splitValEl = document.getElementById('restSplitValInput');
+            const splitTargetEl = document.getElementById('restSplitTargetSelect');
+            const splitMode = splitModeEl ? (splitModeEl.value || 'none') : (entries[m]?.restSplitMode || 'none');
+            const splitVal = splitMode === 'none' ? 0 : (splitValEl ? (parseFloat(splitValEl.value) || 0) : (entries[m]?.restSplitVal || 0));
+            const splitTargetId = splitTargetEl ? (splitTargetEl.value || defaultSavingsGoalId || 'sparkonto_main') : (entries[m]?.restSplitTargetId || defaultSavingsGoalId || 'sparkonto_main');
             entries[m] = {
                 gehalt: numOrDefault(document.getElementById('gehaltInput').value, 2300),
                 bargeldEinnahme: numOrDefault(document.getElementById('bargeldEinnahmeInput').value, 0),
@@ -2972,9 +2941,9 @@ Regeln:
                 bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0),
                 taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200),
                 giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
-                restSplitMode: document.getElementById('restSplitModeInput').value || 'none',
-                restSplitVal: (document.getElementById('restSplitModeInput').value === 'none') ? 0 : (parseFloat(document.getElementById('restSplitValInput').value) || 0),
-                restSplitTargetId: document.getElementById('restSplitTargetSelect').value || 'sparkonto_main',
+                restSplitMode: splitMode,
+                restSplitVal: splitVal,
+                restSplitTargetId: splitTargetId,
                 booked: document.getElementById('gehaltBookedInput').checked,
                 extraTransfers: entries[m]?.extraTransfers || [],
                 deletedItems: entries[m]?.deletedItems || [],
@@ -3157,11 +3126,16 @@ Regeln:
             document.getElementById('bargeldInput').value = item.bargeld || 0;
             document.getElementById('taschengeldInput').value = item.taschengeld ?? 200;
             document.getElementById('giroPufferInput').value = item.giroPuffer ?? 40;
-            document.getElementById('restSplitModeInput').value = item.restSplitMode || 'none';
-            document.getElementById('restSplitValInput').value = (item.restSplitMode === 'none') ? 0 : (item.restSplitVal || 0);
-            document.getElementById('restSplitValInput').disabled = (item.restSplitMode === 'none' || !item.restSplitMode);
+            const splitModeEl = document.getElementById('restSplitModeInput');
+            const splitValEl = document.getElementById('restSplitValInput');
+            const splitTargetEl = document.getElementById('restSplitTargetSelect');
+            if (splitModeEl) splitModeEl.value = item.restSplitMode || 'none';
+            if (splitValEl) {
+                splitValEl.value = (item.restSplitMode === 'none') ? 0 : (item.restSplitVal || 0);
+                splitValEl.disabled = (item.restSplitMode === 'none' || !item.restSplitMode);
+            }
             const activeTarget = defaultSavingsGoalId || item.restSplitTargetId || 'sparkonto_main';
-            if (Array.from(document.getElementById('restSplitTargetSelect').options).some(o => o.value === activeTarget)) document.getElementById('restSplitTargetSelect').value = activeTarget;
+            if (splitTargetEl && Array.from(splitTargetEl.options).some(o => o.value === activeTarget)) splitTargetEl.value = activeTarget;
             updateDefaultSavingsProjectionBanner();
             document.getElementById('monthNotesInput').value = item.notes || '';
             currentMonthItems = JSON.parse(JSON.stringify(item.items || []));
@@ -3482,6 +3456,9 @@ Regeln:
         function liveCalc() {
             const m = getSelectedMonthKey(), monthData = entries[m] || {};
             const isBooked = document.getElementById('gehaltBookedInput').checked;
+            const splitModeEl = document.getElementById('restSplitModeInput');
+            const splitValEl = document.getElementById('restSplitValInput');
+            const splitTargetEl = document.getElementById('restSplitTargetSelect');
             const item = { 
                 gehalt: numOrDefault(document.getElementById('gehaltInput').value, 2300), 
                 bargeldEinnahme: numOrDefault(document.getElementById('bargeldEinnahmeInput').value, 0), 
@@ -3490,9 +3467,9 @@ Regeln:
                 bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0), 
                 taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200), 
                 giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
-                restSplitMode: document.getElementById('restSplitModeInput').value || 'none',
-                restSplitVal: numOrDefault(document.getElementById('restSplitValInput').value, 0),
-                restSplitTargetId: document.getElementById('restSplitTargetSelect').value || 'sparkonto_main',
+                restSplitMode: splitModeEl ? (splitModeEl.value || 'none') : (monthData.restSplitMode || 'none'),
+                restSplitVal: splitValEl ? numOrDefault(splitValEl.value, 0) : (monthData.restSplitVal || 0),
+                restSplitTargetId: splitTargetEl ? (splitTargetEl.value || 'sparkonto_main') : (monthData.restSplitTargetId || 'sparkonto_main'),
                 booked: isBooked,
                 extraTransfers: monthData.extraTransfers || []
             };
@@ -3506,42 +3483,11 @@ Regeln:
             let extraNotfall = 0; 
             (monthData.extraTransfers || []).forEach(tr => { if (tr.targetId === 'notfall') extraNotfall += tr.amount; });
 
-            const splitValEl = document.getElementById('restSplitValInput');
-            const splitValGroup = document.getElementById('restSplitValGroup');
-            const splitModeGroup = document.getElementById('restSplitModeGroup');
-            const splitValLabel = document.getElementById('restSplitValLabel');
-            if (splitValEl) {
-                const isNone = (item.restSplitMode === 'none');
-                splitValEl.disabled = isNone;
-                if (isNone) splitValEl.value = 0;
-                if (splitValGroup) splitValGroup.style.display = isNone ? 'none' : 'flex';
-                if (splitModeGroup) splitModeGroup.className = isNone ? 'input-group full' : 'input-group';
-                if (splitValLabel) splitValLabel.innerText = item.restSplitMode === 'percent' ? 'Anteil (%)' : 'Feste Summe (€)';
-            }
-            const splitRow = document.getElementById('resSparkontoSplitRow');
-            if (calc.sparkontoSplitSparen > 0) {
-                const targetObj = goals.find(g => g.id === calc.sparkontoSplitTargetId);
-                const tName = targetObj ? targetObj.name : 'Sparkonto';
-                const modeSuffix = item.restSplitMode === 'percent' ? ` (${item.restSplitVal}%)` : '';
-                document.getElementById('resSparkontoSplitLabel').innerText = `➡️ Geht auf ${tName}${modeSuffix}:`;
-                document.getElementById('resSparkontoSplitAbzug').innerText = '+' + calc.sparkontoSplitSparen.toFixed(2) + ' €';
-                splitRow.style.display = 'flex';
-            } else {
-                splitRow.style.display = 'none';
-            }
-            
             const container = document.getElementById('sparzieleBreakdownContainer'); container.innerHTML = '';
             let totalDeductions = 0;
             
             goals.forEach(g => {
-                if(g.id === 'notfall' || g.type === 'giro_puffer') return;
-                if (isSystemSurplusGoal(g)) {
-                    const autoSurplus = getMonthlySurplusFor(m, item);
-                    if (autoSurplus > 0) {
-                        container.innerHTML += `<div class="stat-row sub-row"><span>💰 ${g.name} (Auto-Überschuss)</span><span class="val-highlight">+${autoSurplus.toFixed(2)} €</span></div>`;
-                    }
-                    return;
-                }
+                if(g.id === 'notfall' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) return;
                 let share = getActiveDeductionsForGoal(g, m);
                 let extraShare = 0, extraId = null;
                 (monthData.extraTransfers || []).forEach(tr => { 
@@ -3558,12 +3504,18 @@ Regeln:
                 }
             });
 
+            if (calc.bargeldSparen > 0) {
+                container.innerHTML += `<div class="stat-row sub-row"><span>🪙 Bargeld-Kassette</span><span class="val-orange">${calc.bargeldSparen.toFixed(2)} €</span></div>`;
+            }
+
             const notfallAnzeige = calc.notfallSparen + extraNotfall;
             const notfallRow = document.getElementById('resNotfallRow');
             if (notfallRow) notfallRow.style.display = notfallAnzeige > 0 ? 'flex' : 'none';
             document.getElementById('resNotfallAbzug').innerText = '+' + notfallAnzeige.toFixed(2) + ' €';
-            document.getElementById('resBargeld').innerText = calc.bargeldSparen.toFixed(2) + ' €';
-            document.getElementById('resSparzieleAbzug').innerText = '-' + totalDeductions.toFixed(2) + ' €';
+            const resBargeldEl = document.getElementById('resBargeld');
+            if (resBargeldEl) resBargeldEl.innerText = calc.bargeldSparen.toFixed(2) + ' €';
+            const resSparzieleEl = document.getElementById('resSparzieleAbzug');
+            if (resSparzieleEl) resSparzieleEl.innerText = '-' + totalDeductions.toFixed(2) + ' €';
             updateDefaultSavingsProjectionBanner();
             
             const finalGesamtSparen = calc.notfallSparen + calc.sparkontoSplitSparen + totalDeductions + calc.bargeldSparen + calc.giroPuffer;
