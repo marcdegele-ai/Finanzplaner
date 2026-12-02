@@ -2574,38 +2574,34 @@ Regeln:
 
         function autoSaveLive() {
             const m = getSelectedMonthKey(); if(!m) return;
+            const gehaltVal = numOrDefault(document.getElementById('gehaltInput').value, 2300);
+            const taschengeldVal = numOrDefault(document.getElementById('taschengeldInput').value, 200);
+            const giroPufferVal = numOrDefault(document.getElementById('giroPufferInput').value, 40);
             const splitMode = document.getElementById('restSplitModeInput').value || 'none';
             const splitVal = (splitMode === 'none') ? 0 : (parseFloat(document.getElementById('restSplitValInput').value) || 0);
             const splitTargetId = document.getElementById('restSplitTargetSelect').value || 'sparkonto_main';
-            const prev = Object.keys(entries).sort().reverse().find(k => k < m);
-            const prevEntry = prev ? entries[prev] : null;
-            const isCustomSplit = !prevEntry
-                || (prevEntry.restSplitMode || 'none') !== splitMode
-                || (parseFloat(prevEntry.restSplitVal) || 0) !== splitVal
-                || (prevEntry.restSplitTargetId || 'sparkonto_main') !== splitTargetId;
 
             entries[m] = {
-                gehalt: numOrDefault(document.getElementById('gehaltInput').value, 2300),
+                gehalt: gehaltVal,
                 bargeldEinnahme: numOrDefault(document.getElementById('bargeldEinnahmeInput').value, 0),
                 items: JSON.parse(JSON.stringify(currentMonthItems)),
                 pausedItems: JSON.parse(JSON.stringify(currentMonthPausedItems)),
                 bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0),
-                taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200),
-                giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
+                taschengeld: taschengeldVal,
+                giroPuffer: giroPufferVal,
                 restSplitMode: splitMode,
                 restSplitVal: splitVal,
                 restSplitTargetId: splitTargetId,
-                restSplitCustom: isCustomSplit,
                 booked: document.getElementById('gehaltBookedInput').checked,
                 extraTransfers: entries[m]?.extraTransfers || [],
                 deletedItems: entries[m]?.deletedItems || [],
                 notes: document.getElementById('monthNotesInput')?.value || ''
             };
 
-            // Restgeld-Aufteilung automatisch auf alle künftigen gespeicherten Monate fortschreiben,
-            // sofern dort keine eigene abweichende Aufteilung festgelegt wurde
+            // Fortschreibung von Gehalt, Einkaufs-Geld, Giro-Puffer und Restgeld-Aufteilung auf ungebuchte Folgemonate
             Object.keys(entries).sort().forEach(k => {
-                if (k > m && entries[k] && !entries[k].restSplitCustom) {
+                if (k > m && entries[k] && !entries[k].booked) {
+                    if (!entries[k].gehalt || entries[k].gehalt === 0) entries[k].gehalt = gehaltVal;
                     entries[k].restSplitMode = splitMode;
                     entries[k].restSplitVal = splitVal;
                     entries[k].restSplitTargetId = splitTargetId;
@@ -2756,10 +2752,16 @@ Regeln:
                 if (m >= "2029-07") items = items.filter(i => !i.name.toLowerCase().includes("schulden"));
 
                 entries[m].items = items;
-                if (entries[m].gehalt === undefined || entries[m].gehalt === null) entries[m].gehalt = prev && entries[prev]?.gehalt !== undefined ? entries[prev].gehalt : 2300;
-                if (entries[m].taschengeld === undefined || entries[m].taschengeld === null) entries[m].taschengeld = prev && entries[prev]?.taschengeld !== undefined ? entries[prev].taschengeld : 200;
-                if (entries[m].giroPuffer === undefined || entries[m].giroPuffer === null) entries[m].giroPuffer = prev && entries[prev]?.giroPuffer !== undefined ? entries[prev].giroPuffer : 40;
-                if (entries[m].restSplitMode === undefined || (!entries[m].restSplitCustom && prev && entries[prev]?.restSplitMode)) {
+                if (entries[m].gehalt === undefined || entries[m].gehalt === null || (!entries[m].booked && entries[m].gehalt === 0)) {
+                    entries[m].gehalt = (prev && entries[prev]?.gehalt > 0) ? entries[prev].gehalt : 2300;
+                }
+                if (entries[m].taschengeld === undefined || entries[m].taschengeld === null) {
+                    entries[m].taschengeld = (prev && entries[prev]?.taschengeld !== undefined) ? entries[prev].taschengeld : 200;
+                }
+                if (entries[m].giroPuffer === undefined || entries[m].giroPuffer === null) {
+                    entries[m].giroPuffer = (prev && entries[prev]?.giroPuffer !== undefined) ? entries[prev].giroPuffer : 40;
+                }
+                if (entries[m].restSplitMode === undefined || (!entries[m].booked && prev && entries[prev]?.restSplitMode)) {
                     entries[m].restSplitMode = prev ? (entries[prev].restSplitMode || 'none') : 'none';
                     entries[m].restSplitVal = prev ? (entries[prev].restSplitVal || 0) : 0;
                     entries[m].restSplitTargetId = prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main';
@@ -3214,7 +3216,7 @@ Regeln:
                     (entries[k]?.extraTransfers || []).forEach(tr => { if(tr.targetId === goal.id) extra += parseFloat(tr.amount) || 0; });
 
                     if(goal.id === 'notfall') {
-                        sum += calc.notfallSparen + extra;
+                        sum += calc.notfallSparen + calc.sparzieleSumme + extra;
                     } else if(goal.type === 'giro_puffer') {
                         sum += calc.giroPuffer + extra;
                     } else {
@@ -3297,7 +3299,7 @@ Regeln:
                     (item.extraTransfers || []).forEach(tr => { if (tr.targetId === goalId) extraGoal += (parseFloat(tr.amount) || 0); });
 
                     if (goal.id === 'notfall') {
-                        add = calc.notfallSparen + extraGoal;
+                        add = calc.notfallSparen + calc.sparzieleSumme + extraGoal;
                     } else if (goal.type === 'giro_puffer') {
                         add = calc.giroPuffer + extraGoal;
                     } else if (goal.id === 'kassette') {
@@ -3479,7 +3481,7 @@ Regeln:
                     else if (subKontenRunning[tr.targetId] !== undefined) subKontenRunning[tr.targetId] += tr.amount;
                 });
 
-                runningNotfall += calc.notfallSparen + extraN;
+                runningNotfall += calc.notfallSparen + calc.sparzieleSumme + extraN;
                 const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
                 runningKassette += calc.bargeldSparen;
 
