@@ -444,15 +444,15 @@
                                 <label>🔒 Festes Standard-Sparkonto (für alle Restgeld-Buchungen):</label>
                                 <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="setDefaultSavingsTarget(this.value)"></select>
                             </div>
-                            <div class="input-group" style="margin-bottom:0;">
+                            <div class="input-group full" id="restSplitModeGroup" style="margin-bottom:0;">
                                 <label>Monats-Restgeld Aufteilung</label>
                                 <select id="restSplitModeInput" onchange="autoSaveLive()">
-                                    <option value="none">100% ins Notfallkonto</option>
-                                    <option value="percent">Prozentsatz (%) abzweigen</option>
-                                    <option value="fixed">Feste Summe (€) abzweigen</option>
+                                    <option value="none">100% automatisch (Notfallkonto / Standard-Sparkonto)</option>
+                                    <option value="percent">Prozentsatz (%) ins Standard-Sparkonto abzweigen</option>
+                                    <option value="fixed">Feste Summe (€) ins Standard-Sparkonto abzweigen</option>
                                 </select>
                             </div>
-                            <div class="input-group" style="margin-bottom:0;">
+                            <div class="input-group" id="restSplitValGroup" style="margin-bottom:0; display:none;">
                                 <label id="restSplitValLabel">Wert (% oder €)</label>
                                 <input type="number" id="restSplitValInput" placeholder="0" value="0" oninput="autoSaveLive()">
                             </div>
@@ -480,10 +480,10 @@
                     <span style="font-weight:700; color:var(--accent);">🏦 Girokonto-Puffer (Verbleibt auf Konto):</span>
                     <span id="resGiroPufferDisplay" class="sensitive-val" style="font-weight:bold; color:var(--accent);">-40,00 €</span>
                 </div>
-                <div class="stat-row" style="background:var(--accent-green-soft); padding:7px 8px; border-radius:6px;"><span>🛡️ Notfallkonto (Restgeld automatisch):</span><span id="resNotfallAbzug" class="val-highlight">-0,00 €</span></div>
+                <div class="stat-row" id="resNotfallRow" style="background:var(--accent-green-soft); padding:7px 8px; border-radius:6px;"><span>🛡️ Notfallkonto (Restgeld automatisch):</span><span id="resNotfallAbzug" class="val-highlight">0,00 €</span></div>
                 <div class="stat-row" id="resSparkontoSplitRow" style="display:none; background:var(--accent-soft); padding:7px 8px; border-radius:6px; margin-top:4px;">
                     <span id="resSparkontoSplitLabel" style="font-weight:700; color:var(--accent);">💰 Sparkonto-Anteil:</span>
-                    <span id="resSparkontoSplitAbzug" class="sensitive-val" style="font-weight:bold; color:var(--accent);">-0,00 €</span>
+                    <span id="resSparkontoSplitAbzug" class="sensitive-val" style="font-weight:bold; color:var(--accent);">+0,00 €</span>
                 </div>
                 <div id="sparzieleBreakdownContainer"></div>
                 <div class="stat-row" style="background: var(--card-sub); padding: 7px 8px; border-radius: 6px; border: 1px solid var(--border); margin-top: 6px;">
@@ -1163,6 +1163,13 @@
             <div class="input-group" style="margin-bottom: 6px;"><label>Zielbetrag (€) (0 = Endlos):</label><input type="number" id="modalTargetInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Dauerauftrag (€/Mo):</label><input type="number" id="modalFixedMonthlyInput" oninput="updateLiveModalProjection()"></div>
             <div class="input-group" style="margin-bottom: 6px;"><label>End-Monat:</label><input type="month" id="modalEndMonthInput" onchange="updateLiveModalProjection()"></div>
+            <div class="input-group" style="margin-bottom: 6px;">
+                <label>✏️ Aktueller Kontostand (€) direkt anpassen:</label>
+                <div style="display:flex; gap:6px; align-items:center;">
+                    <input type="number" step="0.01" id="modalDirectBalanceInput" placeholder="z.B. 3900.00" oninput="previewDirectBalanceInModal()" style="font-weight:800; color:var(--accent);">
+                    <button type="button" class="btn-secondary" style="background:var(--accent); color:#fff; font-weight:bold; white-space:nowrap; padding:7px 10px;" onclick="applyDirectBalanceInModal()">Stand setzen ✅</button>
+                </div>
+            </div>
             <div class="input-group" style="margin-bottom: 6px;"><label>Stand (Aktuell / Hochrechnung Ende 2027):</label><span><strong id="modalCurrentInputDisplay">0</strong> / <span id="modalPlannedStandDisplay" style="color:var(--accent-green); font-weight:800;">0</span></span></div>
             <div id="modalProjectionSummaryBox" style="background:var(--accent-soft); border:1px solid var(--accent); border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:0.73rem;">
                 <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
@@ -1309,7 +1316,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.18";
+        const APP_VERSION = "v6.19";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -1479,6 +1486,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
             } else {
                 sys.id = SYSTEM_SURPLUS_ID;
                 sys.name = "Restbetrag / Monatsüberschuss";
+                sys.fixedMonthly = 0;
                 sys.type = "system_surplus";
                 sys.isSystem = true;
                 goals = [sys, ...goals.filter(g => g !== sys)];
@@ -3498,17 +3506,24 @@ Regeln:
             (monthData.extraTransfers || []).forEach(tr => { if (tr.targetId === 'notfall') extraNotfall += tr.amount; });
 
             const splitValEl = document.getElementById('restSplitValInput');
+            const splitValGroup = document.getElementById('restSplitValGroup');
+            const splitModeGroup = document.getElementById('restSplitModeGroup');
+            const splitValLabel = document.getElementById('restSplitValLabel');
             if (splitValEl) {
-                splitValEl.disabled = (item.restSplitMode === 'none');
-                if (item.restSplitMode === 'none') splitValEl.value = 0;
+                const isNone = (item.restSplitMode === 'none');
+                splitValEl.disabled = isNone;
+                if (isNone) splitValEl.value = 0;
+                if (splitValGroup) splitValGroup.style.display = isNone ? 'none' : 'flex';
+                if (splitModeGroup) splitModeGroup.className = isNone ? 'input-group full' : 'input-group';
+                if (splitValLabel) splitValLabel.innerText = item.restSplitMode === 'percent' ? 'Anteil (%)' : 'Feste Summe (€)';
             }
             const splitRow = document.getElementById('resSparkontoSplitRow');
             if (calc.sparkontoSplitSparen > 0) {
                 const targetObj = goals.find(g => g.id === calc.sparkontoSplitTargetId);
                 const tName = targetObj ? targetObj.name : 'Sparkonto';
                 const modeSuffix = item.restSplitMode === 'percent' ? ` (${item.restSplitVal}%)` : '';
-                document.getElementById('resSparkontoSplitLabel').innerText = `💰 ${tName}${modeSuffix}:`;
-                document.getElementById('resSparkontoSplitAbzug').innerText = '-' + calc.sparkontoSplitSparen.toFixed(2) + ' €';
+                document.getElementById('resSparkontoSplitLabel').innerText = `➡️ Geht auf ${tName}${modeSuffix}:`;
+                document.getElementById('resSparkontoSplitAbzug').innerText = '+' + calc.sparkontoSplitSparen.toFixed(2) + ' €';
                 splitRow.style.display = 'flex';
             } else {
                 splitRow.style.display = 'none';
@@ -3542,11 +3557,13 @@ Regeln:
                 }
             });
 
-            const sparplaeneAnzeige = totalDeductions > 0 ? totalDeductions : (calc.notfallSparen + calc.sparkontoSplitSparen);
-            const notfallAnzeige = totalDeductions > 0 ? (calc.notfallSparen + extraNotfall) : extraNotfall;
-            document.getElementById('resNotfallAbzug').innerText = '-' + notfallAnzeige.toFixed(2) + ' €';
+            const notfallAnzeige = calc.notfallSparen + extraNotfall;
+            const notfallRow = document.getElementById('resNotfallRow');
+            if (notfallRow) notfallRow.style.display = notfallAnzeige > 0 ? 'flex' : 'none';
+            document.getElementById('resNotfallAbzug').innerText = '+' + notfallAnzeige.toFixed(2) + ' €';
             document.getElementById('resBargeld').innerText = calc.bargeldSparen.toFixed(2) + ' €';
-            document.getElementById('resSparzieleAbzug').innerText = '-' + sparplaeneAnzeige.toFixed(2) + ' €';
+            document.getElementById('resSparzieleAbzug').innerText = '-' + totalDeductions.toFixed(2) + ' €';
+            updateDefaultSavingsProjectionBanner();
             
             const finalGesamtSparen = calc.notfallSparen + calc.sparkontoSplitSparen + totalDeductions + calc.bargeldSparen + calc.giroPuffer;
             document.getElementById('resGesamtSparenKpi').innerText = finalGesamtSparen.toFixed(2) + ' €';
@@ -3683,7 +3700,8 @@ Regeln:
             
             while (sim <= maxPlanningMonth) { monthList.push(sim); sim = getNextMonthKey(sim); }
 
-            let sum = goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : parseFloat(goal.manualOffset || goal.manualCurrent || 0);
+            const prevMonthKey = getPrevMonthKey(base);
+            let sum = goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : getSavedAmountForGoalUpTo(goal, prevMonthKey);
             let proj = sum, breakdown = [];
             const todayISO = getTodayLocalISO();
 
@@ -4264,6 +4282,8 @@ Regeln:
             const cur = getSavedAmountForGoalUpTo(g, getSelectedMonthKey());
             document.getElementById('modalCurrentInputDisplay').innerText = cur.toFixed(2) + ' €';
             document.getElementById('modalCurrentInput').value = cur;
+            const directInp = document.getElementById('modalDirectBalanceInput');
+            if (directInp) directInp.value = cur.toFixed(2);
             
             const sel = document.getElementById('transferTargetSelect'); sel.innerHTML = '';
             const stornoSel = document.getElementById('stornoTargetSelect'); stornoSel.innerHTML = '';
@@ -4276,16 +4296,66 @@ Regeln:
             document.getElementById('goalModal').classList.add('active');
         }
         function closeModal() { document.getElementById('goalModal').classList.remove('active'); }
+        function setGoalExactCurrentBalance(g, desiredCur) {
+            if (!g || isNaN(desiredCur)) return;
+            const selMonth = getSelectedMonthKey();
+            const usesOffset = (['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer' || isSystemSurplusGoal(g));
+            if (g.id === 'kassette') {
+                g.manualCurrent = Math.max(0, Math.round(desiredCur * 100) / 100);
+                return;
+            }
+            if (usesOffset) g.manualOffset = 0; else g.manualCurrent = 0;
+            const baseWithoutOffset = getSavedAmountForGoalUpTo(g, selMonth);
+            const neededOffset = Math.round((desiredCur - baseWithoutOffset) * 100) / 100;
+            if (usesOffset) g.manualOffset = neededOffset; else g.manualCurrent = neededOffset;
+        }
+
+        function previewDirectBalanceInModal() {
+            const g = goals.find(x => x.id === currentModalGoalId); if (!g) return;
+            const rawVal = parseFloat(String(document.getElementById('modalDirectBalanceInput')?.value || '').replace(',', '.'));
+            if (isNaN(rawVal)) return;
+            const cur = getSavedAmountForGoalUpTo(g, getSelectedMonthKey());
+            const delta = rawVal - cur;
+            const tempRate = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
+            const tempEndMonth = document.getElementById('modalEndMonthInput').value || null;
+            const data = getGoalData(currentModalGoalId, isSystemSurplusGoal(g) ? null : tempRate, tempEndMonth);
+            const adjProj = Math.max(0, (data.projectedTotal || 0) + delta);
+            document.getElementById('modalCurrentInputDisplay').innerText = rawVal.toFixed(2) + ' €';
+            document.getElementById('modalPlannedStandDisplay').innerText = adjProj.toFixed(2) + ' €';
+            const curBoxEl = document.getElementById('modalProjCurVal');
+            const finBoxEl = document.getElementById('modalProjFinalVal');
+            if (curBoxEl) curBoxEl.innerText = rawVal.toFixed(2) + ' €';
+            if (finBoxEl) finBoxEl.innerText = adjProj.toFixed(2) + ' €';
+        }
+
+        function applyDirectBalanceInModal() {
+            const g = goals.find(x => x.id === currentModalGoalId); if (!g) return;
+            const rawVal = parseFloat(String(document.getElementById('modalDirectBalanceInput')?.value || '').replace(',', '.'));
+            if (isNaN(rawVal) || rawVal < 0) return alert('Bitte einen gültigen Kontostand eingeben!');
+            setGoalExactCurrentBalance(g, rawVal);
+            document.getElementById('modalCurrentInput').value = rawVal;
+            saveLocally();
+            renderGoals();
+            renderHistory();
+            updateDefaultSavingsProjectionBanner();
+            openModal(currentModalGoalId);
+            showToast('✅ Kontostand auf ' + rawVal.toFixed(2) + ' € gesetzt!');
+        }
+
         function saveModalChanges() {
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
             const newName = document.getElementById('modalNameInput')?.value.trim();
             if (newName && !isSystemSurplusGoal(g)) g.name = newName;
             g.target = parseFloat(document.getElementById('modalTargetInput').value) || 0;
-            g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
+            if (!isSystemSurplusGoal(g)) {
+                g.fixedMonthly = parseFloat(document.getElementById('modalFixedMonthlyInput').value) || 0;
+            }
             g.endDate = document.getElementById('modalEndMonthInput').value || null;
-            const cur = parseFloat(document.getElementById('modalCurrentInput').value);
-            if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) g.manualOffset = cur; else g.manualCurrent = cur;
-            saveLocally(); renderGoals(); renderHistory(); closeModal();
+            const directRaw = parseFloat(String(document.getElementById('modalDirectBalanceInput')?.value || '').replace(',', '.'));
+            if (!isNaN(directRaw) && directRaw >= 0) {
+                setGoalExactCurrentBalance(g, directRaw);
+            }
+            saveLocally(); renderGoals(); renderHistory(); updateDefaultSavingsProjectionBanner(); closeModal();
         }
         function deleteCurrentModalGoal() {
             if(['notfall','freizeit','kassette', SYSTEM_SURPLUS_ID].includes(currentModalGoalId)) return alert('Systemziel kann nicht gelöscht werden!');
