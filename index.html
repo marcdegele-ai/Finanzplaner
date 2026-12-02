@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.18</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.22</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1316,7 +1316,8 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.21";
+        const APP_VERSION = "v6.22";
+        let cloudInitialPullDone = false;
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -1464,11 +1465,7 @@
             if (!goals.some(g => g.id === 'sparkonto_main')) {
                 goals.splice(1, 0, { id: "sparkonto_main", name: "Sparkonto (Manuell)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false });
             }
-            goals.forEach(g => {
-                if (!isSystemSurplusGoal(g)) {
-                    g.fixedMonthly = 0;
-                }
-            });
+            // Eigene Konten & Sparraten bleiben unverändert erhalten
         }
 
         const SYSTEM_SURPLUS_ID = 'sys_surplus';
@@ -1506,11 +1503,7 @@
                 sys._dec2026Anchored = true;
                 goals = [sys, ...goals.filter(g => g !== sys)];
             }
-            goals.forEach(g => {
-                if (!isSystemSurplusGoal(g)) {
-                    g.fixedMonthly = 0;
-                }
-            });
+            // Eigene Konten & Sparraten bleiben unverändert erhalten
         }
         ensureSystemSurplusGoal();
 
@@ -1630,8 +1623,10 @@
             if(lineupDateInput) lineupDateInput.value = getTodayLocalISO();
 
             if (cloudConfig.url) {
+                updateCloudStatusLabel('syncing');
                 await pullFromCloudNow(true);
             }
+            cloudInitialPullDone = true;
 
             updateGeminiKeyUI();
             populateRestSplitDropdown();
@@ -2786,7 +2781,7 @@ Regeln:
             updateLastUpdateDisplay();
         }
 
-        function saveLocally(keys = null) {
+        function saveLocally(keys = null, skipCloudSync = false) {
             try {
                 const saveAll = !keys || keys === 'all';
                 const keySet = saveAll ? null : new Set(Array.isArray(keys) ? keys : [keys]);
@@ -2822,7 +2817,7 @@ Regeln:
             } catch(e) {
                 alert('⚠️ Hinweis: Browser-Speicher voll! Bitte alte Abrechnungen oder Belege löschen.');
             }
-            if (cloudConfig.url) {
+            if (cloudConfig.url && !skipCloudSync && cloudInitialPullDone) {
                 if (syncTimeout) clearTimeout(syncTimeout);
                 syncTimeout = setTimeout(() => syncWithCloudNow(true), 1000);
             }
@@ -2831,10 +2826,10 @@ Regeln:
         function openCloudModal() { document.getElementById('cloudSyncUrlInput').value = cloudConfig.url || ''; document.getElementById('cloudSyncKeyInput').value = cloudConfig.key || ''; document.getElementById('cloudModal').classList.add('active'); }
         function closeCloudModal() { document.getElementById('cloudModal').classList.remove('active'); }
         function saveCloudConfig() {
-            cloudConfig.url = document.getElementById('cloudSyncUrlInput').value.trim();
+            cloudConfig.url = normalizeCloudUrl(document.getElementById('cloudSyncUrlInput').value);
             cloudConfig.key = document.getElementById('cloudSyncKeyInput').value.trim();
             localStorage.setItem('finanz_cloud_config', JSON.stringify(cloudConfig));
-            closeCloudModal(); updateCloudStatusLabel(); alert('Gespeichert! ☁️'); syncWithCloudNow(false);
+            closeCloudModal(); updateCloudStatusLabel(); showToast('Cloud-Daten gespeichert! ☁️'); pullFromCloudNow(false);
         }
         function updateCloudStatusLabel(state = null) {
             const el = document.getElementById('cloudStatusLabel') || document.querySelector('.cloud-status');
@@ -2860,18 +2855,18 @@ Regeln:
         }
 
         async function syncWithCloudNow(isBackground = false) {
-            if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
+            const targetUrl = normalizeCloudUrl(cloudConfig.url);
+            if (!targetUrl) { if (!isBackground) openCloudModal(); return; }
             if (!entries || Object.keys(entries).length === 0) return;
             updateCloudStatusLabel('syncing');
             const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
             try {
                 let headers = { "Content-Type": "application/json" };
                 if (cloudConfig.key) { 
-                    headers["X-Master-Key"] = cloudConfig.key; 
-                    headers["X-Access-Key"] = cloudConfig.key;
-                    headers["Authorization"] = "Bearer " + cloudConfig.key;
+                    headers["X-Master-Key"] = cloudConfig.key.trim(); 
+                    headers["X-Access-Key"] = cloudConfig.key.trim();
                 }
-                const res = await fetch(cloudConfig.url, { method: 'PUT', headers: headers, body: JSON.stringify(payload) });
+                const res = await fetch(targetUrl, { method: 'PUT', headers: headers, body: JSON.stringify(payload) });
                 if (!res.ok) throw new Error('HTTP Status ' + res.status);
                 updateCloudStatusLabel('ok');
                 if (!isBackground) showToast('Cloud Sync erfolgreich! 📤');
@@ -2881,16 +2876,26 @@ Regeln:
             }
         }
 
+        function normalizeCloudUrl(rawUrl) {
+            const trimmed = (rawUrl || '').trim();
+            if (!trimmed) return '';
+            if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
+                return 'https://api.jsonbin.io/v3/b/' + trimmed.replace(/^\/+/, '');
+            }
+            return trimmed;
+        }
+
         async function pullFromCloudNow(isSilent = false) {
-            if (!cloudConfig.url) { if(!isSilent) openCloudModal(); return; }
+            const targetUrl = normalizeCloudUrl(cloudConfig.url);
+            if (!targetUrl) { if(!isSilent) openCloudModal(); return; }
+            updateCloudStatusLabel('syncing');
             try {
                 let headers = {};
                 if (cloudConfig.key) { 
-                    headers["X-Master-Key"] = cloudConfig.key; 
-                    headers["X-Access-Key"] = cloudConfig.key;
-                    headers["Authorization"] = "Bearer " + cloudConfig.key;
+                    headers["X-Master-Key"] = cloudConfig.key.trim(); 
+                    headers["X-Access-Key"] = cloudConfig.key.trim();
                 }
-                const response = await fetch(cloudConfig.url, { method: 'GET', headers: headers });
+                const response = await fetch(targetUrl, { method: 'GET', headers: headers, cache: 'no-store' });
                 if (response.ok) {
                     const jsonRes = await response.json();
                     const remoteData = jsonRes.record ? jsonRes.record : jsonRes;
@@ -2911,11 +2916,17 @@ Regeln:
                         if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
                         if(remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
                         
-                        saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
-                        if (!isSilent) alert('Daten erfolgreich aus der Cloud geladen! 📥');
+                        saveLocally('all', true);
+                        cloudInitialPullDone = true;
+                        updateCloudStatusLabel('ok');
+                        loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
+                        if (!isSilent) showToast('Daten erfolgreich aus der Cloud geladen! 📥');
                     } else throw new Error('Ungültiges Datenformat in der Cloud.');
                 } else throw new Error('HTTP Status ' + response.status);
-            } catch (err) { if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message); }
+            } catch (err) {
+                updateCloudStatusLabel('error');
+                if (!isSilent) alert('Fehler beim Laden aus der Cloud: ' + err.message);
+            }
         }
 
         let calcVal = "0";
@@ -3208,8 +3219,19 @@ Regeln:
         }
 
         function getActiveDeductionsForGoal(goal, mKey) {
-            // Keine automatischen Umbuchungen/Sparraten mehr auf sonstige Konten – alles nur noch manuell
-            return 0;
+            if (!goal || goal.id === 'notfall' || goal.type === 'giro_puffer' || isSystemSurplusGoal(goal) || goal.id === 'freizeit') return 0;
+            if (goal.startMonth && mKey < goal.startMonth) return 0;
+            if (goal.endDate && mKey >= goal.endDate) return 0;
+            const u = urlaubeList.find(item => item.goalId === goal.id);
+            if (u && u.endDate && mKey >= u.endDate.slice(0, 7)) return 0;
+            const rate = parseFloat(goal.fixedMonthly) || 0;
+            if (rate <= 0) return 0;
+            if (goal.capAtTarget && (parseFloat(goal.target) || 0) > 0) {
+                const prevSaved = getSavedAmountForGoalUpTo(goal, getPrevMonthKey(mKey));
+                const rem = Math.max(0, (parseFloat(goal.target) || 0) - prevSaved);
+                return Math.min(rate, rem);
+            }
+            return rate;
         }
 
         function cancelExtraTransfer(id) {
@@ -3437,11 +3459,12 @@ Regeln:
             let total = 0;
             (goals || []).forEach(g => {
                 if (g.id === 'notfall' || g.type === 'giro_puffer' || isSystemSurplusGoal(g)) return;
+                const fixedShare = getActiveDeductionsForGoal(g, mKey);
                 let extra = 0;
                 (monthData?.extraTransfers || []).forEach(tr => {
                     if (tr.targetId === g.id && !tr.fromHaushaltRest) extra += parseFloat(tr.amount) || 0;
                 });
-                total += extra;
+                total += fixedShare + extra;
             });
             return Math.round(total * 100) / 100;
         }
@@ -3672,8 +3695,7 @@ Regeln:
                     if (isSystemSurplusGoal(goal)) {
                         sum += getMonthlySurplusFor(k, entries[k]) + extra;
                     } else {
-                        // Sonstige Konten: Keine automatischen Umbuchungen mehr, nur noch manuelle Buchungen (extraTransfers)
-                        sum += extra;
+                        sum += getActiveDeductionsForGoal(goal, k) + extra;
                     }
                 }
             });
@@ -3715,8 +3737,8 @@ Regeln:
                     if (isSystemSurplusGoal(goal)) {
                         add = getMonthlySurplusFor(k, item) + extra;
                     } else if (goal.id !== 'freizeit') {
-                        // Sonstige Konten: Keine automatischen Umbuchungen mehr, nur manuelle Zuweisungen
-                        add = extra;
+                        const rateToUse = overrideFixedRate !== null ? (parseFloat(overrideFixedRate) || 0) : getActiveDeductionsForGoal(goal, k);
+                        add = rateToUse + extra;
                     }
                 }
 
