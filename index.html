@@ -245,7 +245,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.17.6</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.18.0</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -355,27 +355,13 @@
                     <div class="input-group"><label>Giro-Puffer (€) 🏦</label><input type="number" id="giroPufferInput" placeholder="40" value="40" oninput="autoSaveLive()"></div>
                     <div class="input-group full"><label>Bargeld Kasse (€) 🪙</label><input type="number" id="bargeldInput" placeholder="0" oninput="autoSaveLive()"></div>
 
-                    <!-- RESTGELD-AUFTEILUNG (NOTFALLKONTO VS. SPARKONTO / ZIEL) -->
+                    <!-- ÜBRIGES BUDGET AUTOMATISCH AUF ZIEL-KONTO LADEN -->
                     <div class="input-group full" style="background: var(--accent-green-soft); border: 1.5px solid var(--accent-green); padding: 10px; border-radius: 10px; margin-top: 4px;">
-                        <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin-bottom: 4px;">🛡️ Restgeld-Aufteilung (Notfallkonto vs. Sparkonto)</label>
-                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Lege fest, wie viel vom Restgeld direkt auf ein anderes Sparkonto/Ziel fließt (Rest geht aufs Notfallkonto):</div>
-                        <div class="grid" style="gap: 6px;">
-                            <div class="input-group" style="margin-bottom:0;">
-                                <label>Aufteilungs-Art</label>
-                                <select id="restSplitModeInput" onchange="autoSaveLive()">
-                                    <option value="none">100% ins Notfallkonto</option>
-                                    <option value="percent">Prozentsatz (%) abzweigen</option>
-                                    <option value="fixed">Feste Summe (€) abzweigen</option>
-                                </select>
-                            </div>
-                            <div class="input-group" style="margin-bottom:0;">
-                                <label id="restSplitValLabel">Wert (% oder €)</label>
-                                <input type="number" id="restSplitValInput" placeholder="0" value="0" oninput="autoSaveLive()">
-                            </div>
-                            <div class="input-group full" style="margin-bottom:0;">
-                                <label>Ziel-Sparkonto für diesen Anteil:</label>
-                                <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="autoSaveLive()"></select>
-                            </div>
+                        <label style="color: var(--accent-green); font-weight: 800; font-size: 0.78rem; margin-bottom: 4px;">💰 Übriges Budget automatisch auf Ziel-Konto laden</label>
+                        <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">Die übrige Summe (Budget nach Fixkosten, Einkaufs-Geld, Giro-Puffer & Sparzielen) wird automatisch auf dieses Konto geladen:</div>
+                        <div class="input-group full" style="margin-bottom:0;">
+                            <label>Ziel-Konto für das Budget:</label>
+                            <select id="restSplitTargetSelect" style="font-weight:bold;" onchange="autoSaveLive()"></select>
                         </div>
                     </div>
 
@@ -396,11 +382,7 @@
                     <span style="font-weight:700; color:var(--accent);">🏦 Girokonto-Puffer (Verbleibt auf Konto):</span>
                     <span id="resGiroPufferDisplay" class="sensitive-val" style="font-weight:bold; color:var(--accent);">-40,00 €</span>
                 </div>
-                <div class="stat-row" style="background:var(--accent-green-soft); padding:7px 8px; border-radius:6px;"><span>🛡️ Notfallkonto (Restgeld automatisch):</span><span id="resNotfallAbzug" class="val-highlight">-0,00 €</span></div>
-                <div class="stat-row" id="resSparkontoSplitRow" style="display:none; background:var(--accent-soft); padding:7px 8px; border-radius:6px; margin-top:4px;">
-                    <span id="resSparkontoSplitLabel" style="font-weight:700; color:var(--accent);">💰 Sparkonto-Anteil:</span>
-                    <span id="resSparkontoSplitAbzug" class="sensitive-val" style="font-weight:bold; color:var(--accent);">-0,00 €</span>
-                </div>
+                <div class="stat-row" style="background:var(--accent-green-soft); padding:7px 8px; border-radius:6px;"><span id="resBudgetLabel" style="font-weight:700; color:var(--accent-green);">💰 Budget (Übrige Summe → Sparkonto):</span><span id="resBudgetAbzug" class="val-highlight">+0,00 €</span></div>
                 <div id="sparzieleBreakdownContainer"></div>
                 <div class="stat-row" style="background: var(--card-sub); padding: 7px 8px; border-radius: 6px; border: 1px solid var(--border); margin-top: 6px;">
                     <span>🏦 Sparpakete Abzug (Ziele):</span><span id="resSparzieleAbzug" class="val-red">-0,00 €</span>
@@ -566,7 +548,7 @@
             <div class="card">
                 <div class="card-title">
                     <span>📈 Vermögensverlauf</span>
-                    <span style="font-size:0.68rem; color:var(--text-sub); font-weight:700;">Gesamt vs. 🛡️ Notfall (Reines Restgeld)</span>
+                    <span style="font-size:0.68rem; color:var(--text-sub); font-weight:700;">💰 Gesamtvermögen vs. 🎯 Budget-Zielkonto</span>
                 </div>
                 <div class="chart-container" id="netWorthChartContainer"></div>
             </div>
@@ -575,7 +557,7 @@
                 <div class="card-title">📈 Monatsübersicht (Ist vs. Geplant)</div>
                 <div class="table-wrapper">
                     <table class="month-table">
-                        <thead><tr><th>Monat</th><th>Status</th><th>Sparrate (Geplant)</th><th>Notfall</th><th>Sparkonto-Anteil</th><th>Gesamt</th></tr></thead>
+                        <thead><tr><th>Monat</th><th>Status</th><th>Sparrate (Geplant)</th><th>Budget (Übrig)</th><th>Budget-Konto</th><th>Gesamt</th></tr></thead>
                         <tbody id="monthSavingsTableBody"></tbody>
                     </table>
                 </div>
@@ -603,10 +585,9 @@
                     <div class="input-group full">
                         <label>Typ / Zuordnung</label>
                         <select id="zielTypeSelect">
-                            <option value="notfall_sub">🛡️ Notfallkonto-Unterkonto / Sparkonto</option>
+                            <option value="sparkonto">💰 Sparkonto / Budget-Konto</option>
                             <option value="giro_puffer">🏦 Girokonto-Puffer (Verbleibt auf Giro)</option>
-                            <option value="custom">⚙️ Manuell (Freizeitkonto / Endlos)</option>
-                            <option value="notfall">🛡️ Haupt-Notfallkonto</option>
+                            <option value="custom">⚙️ Sparziel / Unterkonto</option>
                             <option value="freizeit">🎉 Freizeitkonto</option>
                             <option value="kassette">🪙 Bargeld-Kassette</option>
                         </select>
@@ -1029,7 +1010,7 @@
 
     <!-- MODALE -->
     <div id="expenseModal" class="modal"><div class="modal-content"><div class="card-title">Fixkosten (<span id="modalExpMonth">-</span>)</div><div class="grid" style="gap: 6px; margin-bottom: 10px;"><div class="input-group full"><label>Name</label><input type="text" id="expName"></div><div class="input-group"><label>€</label><input type="number" id="expAmount"></div><div class="input-group"><label>Art</label><select id="expType" onchange="toggleEndDateInput()"><option value="dauer">Dauer</option><option value="einmalig">Einmalig</option></select></div><div class="input-group full" id="endDateGroup"><label>Bis Monat (Vertragsende)</label><input type="month" id="expEndDate"></div><div class="input-group full"><button class="btn-add" onclick="addExpenseItem()">Hinzufügen</button></div></div><div class="history-list" id="expenseItemsList" style="margin-bottom: 10px;"></div><div class="stat-row" style="font-weight: bold; margin-bottom: 10px;"><span>Summe:</span><span id="modalExpTotal" class="val-red">0,00 €</span></div><button class="btn-add" onclick="closeExpenseModal()">Fertig</button></div></div>
-    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="notfall">🛡️ Notfallkonto</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
+    <div id="monthCloseModal" class="modal"><div class="modal-content"><div class="card-title">🏁 Monatsabschluss</div><p style="font-size:0.8rem; color:var(--text-sub); margin-bottom:10px;">Restbudget übertragen?</p><div class="stat-row" style="margin-bottom:10px;"><span>Rest:</span><span id="closeRestAmount" class="val-highlight">0,00 €</span></div><div class="input-group" style="margin-bottom: 10px;"><label>Ziel:</label><select id="closeTargetSelect"><option value="kassette">🪙 Kassette</option><option value="sparkonto_main">💰 Sparkonto (Budget)</option><option value="freizeit">🎉 Freizeitkonto</option></select></div><button class="btn-add" onclick="executeMonthClose()" style="background:var(--accent-green); margin-bottom: 6px;">Buchen 🚀</button><button class="btn-secondary" style="width:100%;" onclick="closeMonthCloseModal()">Überspringen</button></div></div>
     <div id="cloudModal" class="modal"><div class="modal-content"><div class="card-title">☁️ Cloud-Sync</div><div class="input-group" style="margin-bottom: 6px;"><label>URL:</label><input type="text" id="cloudSyncUrlInput"></div><div class="input-group" style="margin-bottom: 10px;"><label>API Key:</label><input type="password" id="cloudSyncKeyInput"></div><button class="btn-add" onclick="saveCloudConfig()" style="background:var(--accent); margin-bottom: 6px;">Speichern</button><button class="btn-secondary" onclick="pullFromCloudNow(false)" style="width:100%; margin-bottom: 5px;">Laden (Pull)</button><button class="btn-secondary" onclick="syncWithCloudNow(false)" style="width:100%; margin-bottom: 6px;">Speichern (Push)</button><button class="btn-secondary" onclick="closeCloudModal()" style="width:100%;">Schließen</button></div></div>
     
     <div id="goalModal" class="modal">
@@ -1164,7 +1145,7 @@
     </div>
 
     <script>
-        const APP_VERSION = "v6.17.6";
+        const APP_VERSION = "v6.18.0";
         const creditorsData = [
             { id: 1, name: "Schulz & Partner", bank: "Hannoversche Volksbank", iban: "DE21 2519 0001 0782 4955 00", ref: "Mandant 27380", start: "2024-07", months: 40, rate: 50.00, total: 1975.41 },
             { id: 2, name: "EOS Deutscher Inkasso-Dienst", bank: "Postbank Giro", iban: "DE14 2001 0020 0387 4392 09", ref: "67772587401", start: "2024-06", months: 60, rate: 18.93, total: 1135.56 },
@@ -1204,21 +1185,31 @@
             entries = { "2027-01": { gehalt: 2300, bargeldEinnahme: 0, items: [], pausedItems: [], bargeld: 0, taschengeld: 200, giroPuffer: 40, restSplitMode: 'none', restSplitVal: 0, restSplitTargetId: 'sparkonto_main', booked: false, extraTransfers: [], notes: '' } };
         }
 
+        function sanitizeGoalsList(list) {
+            if (!list || !Array.isArray(list)) {
+                return [
+                    { id: "sparkonto_main", name: "Sparkonto (Budget)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "sparkonto", capAtTarget: false },
+                    { id: "giro_puffer", name: "Girokonto-Puffer", target: 500, fixedMonthly: 40, manualOffset: 0, type: "giro_puffer", capAtTarget: false },
+                    { id: "kassette", name: "Bargeld-Kassette", target: 1000, manualCurrent: 0, capAtTarget: false }
+                ];
+            }
+            let cleaned = list.filter(g => g && g.id !== 'notfall');
+            if (!cleaned.some(g => g.id === 'sparkonto_main')) {
+                cleaned.unshift({ id: "sparkonto_main", name: "Sparkonto (Budget)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "sparkonto", capAtTarget: false });
+            }
+            cleaned.forEach(g => {
+                if (g.id === 'sparkonto_main' && g.name === 'Sparkonto (Restgeld-Anteil)') g.name = 'Sparkonto (Budget)';
+                if (g.type === 'notfall_sub') g.type = 'sparkonto';
+                if (!['freizeit', 'kassette'].includes(g.id)) {
+                    if (g.fixedMonthly === undefined) g.fixedMonthly = 0;
+                }
+            });
+            return cleaned;
+        }
+
         let goals = null;
         try { goals = JSON.parse(localStorage.getItem('finanz_goals_local')); } catch(e) { goals = null; }
-        if (!goals || !Array.isArray(goals)) {
-            goals = [
-                { id: "notfall", name: "Notfallkonto", target: 6000, manualOffset: 0, capAtTarget: false },
-                { id: "sparkonto_main", name: "Sparkonto (Restgeld-Anteil)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false },
-                { id: "giro_puffer", name: "Girokonto-Puffer", target: 500, fixedMonthly: 40, manualOffset: 0, type: "giro_puffer", capAtTarget: false },
-                { id: "kassette", name: "Bargeld-Kassette", target: 1000, manualCurrent: 0, capAtTarget: false }
-            ];
-        } else {
-            if (!goals.some(g => g.id === 'sparkonto_main')) {
-                goals.splice(1, 0, { id: "sparkonto_main", name: "Sparkonto (Restgeld-Anteil)", target: 0, fixedMonthly: 0, manualOffset: 0, type: "notfall_sub", capAtTarget: false });
-            }
-            goals.forEach(g => { if (!['notfall', 'freizeit', 'kassette'].includes(g.id)) { if (g.fixedMonthly === undefined) g.fixedMonthly = 0; } });
-        }
+        goals = sanitizeGoalsList(goals);
 
         let transfersList = [];
         try { transfersList = JSON.parse(localStorage.getItem('finanz_transfers_local')) || []; } catch(e) { transfersList = []; }
@@ -1374,7 +1365,7 @@
             const currentVal = sel.value;
             sel.innerHTML = '';
             goals.forEach(g => {
-                if (g.id !== 'notfall' && g.type !== 'giro_puffer') {
+                if (g.id !== 'notfall' && g.type !== 'giro_puffer' && g.id !== 'kassette') {
                     sel.add(new Option(g.name, g.id));
                 }
             });
@@ -1382,6 +1373,8 @@
                 sel.value = currentVal;
             } else if (Array.from(sel.options).some(o => o.value === 'sparkonto_main')) {
                 sel.value = 'sparkonto_main';
+            } else if (sel.options.length > 0) {
+                sel.selectedIndex = 0;
             }
         }
 
@@ -2490,7 +2483,7 @@ Regeln:
                             entries = {}; 
                             Object.keys(remoteData.entries).forEach(k => { if(k >= "2027-01") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
                         }
-                        if(remoteData.goals) goals = remoteData.goals;
+                        if(remoteData.goals) goals = sanitizeGoalsList(remoteData.goals);
                         if(remoteData.transfersList) transfersList = remoteData.transfersList;
                         if(remoteData.urlaubeList) urlaubeList = remoteData.urlaubeList;
                         if(remoteData.activeUrlaubGoalId) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
@@ -2582,9 +2575,7 @@ Regeln:
                 bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0),
                 taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200),
                 giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
-                restSplitMode: document.getElementById('restSplitModeInput').value || 'none',
-                restSplitVal: (document.getElementById('restSplitModeInput').value === 'none') ? 0 : (parseFloat(document.getElementById('restSplitValInput').value) || 0),
-                restSplitTargetId: document.getElementById('restSplitTargetSelect').value || 'sparkonto_main',
+                restSplitTargetId: document.getElementById('restSplitTargetSelect')?.value || 'sparkonto_main',
                 booked: document.getElementById('gehaltBookedInput').checked,
                 extraTransfers: entries[m]?.extraTransfers || [],
                 deletedItems: entries[m]?.deletedItems || [],
@@ -2607,7 +2598,7 @@ Regeln:
                     try {
                         const p = JSON.parse(e.target.result);
                         if(p.entries) { entries = {}; Object.keys(p.entries).forEach(k => { if(k >= "2027-01") { entries[k] = p.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } }); }
-                        if(p.goals) goals = p.goals; if(p.transfersList) transfersList = p.transfersList;
+                        if(p.goals) goals = sanitizeGoalsList(p.goals); if(p.transfersList) transfersList = p.transfersList;
                         if(p.urlaubeList) urlaubeList = p.urlaubeList; if(p.activeUrlaubGoalId) activeUrlaubGoalId = p.activeUrlaubGoalId;
                         if(p.cashBreakdown) cashBreakdown = p.cashBreakdown; if(p.haushaltItems) haushaltItems = p.haushaltItems;
                         if(p.debtOverrides) debtOverrides = p.debtOverrides;
@@ -2737,16 +2728,12 @@ Regeln:
                 if (entries[m].gehalt === undefined) entries[m].gehalt = 2300;
                 if (entries[m].taschengeld === undefined) entries[m].taschengeld = 200;
                 if (entries[m].giroPuffer === undefined) entries[m].giroPuffer = 40;
-                if (entries[m].restSplitMode === undefined) entries[m].restSplitMode = prev ? (entries[prev].restSplitMode || 'none') : 'none';
-                if (entries[m].restSplitVal === undefined) entries[m].restSplitVal = prev ? (entries[prev].restSplitVal || 0) : 0;
                 if (entries[m].restSplitTargetId === undefined) entries[m].restSplitTargetId = prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main';
                 return entries[m];
             }
             return { 
                 gehalt: 2300, bargeldEinnahme: 0, items: JSON.parse(JSON.stringify(inherited)), pausedItems: [], deletedItems: [],
                 bargeld: 0, taschengeld: 200, giroPuffer: 40, 
-                restSplitMode: prev ? (entries[prev].restSplitMode || 'none') : 'none',
-                restSplitVal: prev ? (entries[prev].restSplitVal || 0) : 0,
                 restSplitTargetId: prev ? (entries[prev].restSplitTargetId || 'sparkonto_main') : 'sparkonto_main',
                 booked: false, extraTransfers: [], notes: '' 
             };
@@ -2761,10 +2748,9 @@ Regeln:
             document.getElementById('bargeldInput').value = item.bargeld || 0;
             document.getElementById('taschengeldInput').value = item.taschengeld ?? 200;
             document.getElementById('giroPufferInput').value = item.giroPuffer ?? 40;
-            document.getElementById('restSplitModeInput').value = item.restSplitMode || 'none';
-            document.getElementById('restSplitValInput').value = (item.restSplitMode === 'none') ? 0 : (item.restSplitVal || 0);
-            document.getElementById('restSplitValInput').disabled = (item.restSplitMode === 'none' || !item.restSplitMode);
-            if (item.restSplitTargetId) document.getElementById('restSplitTargetSelect').value = item.restSplitTargetId;
+            if (item.restSplitTargetId && Array.from(document.getElementById('restSplitTargetSelect').options).some(o => o.value === item.restSplitTargetId)) {
+                document.getElementById('restSplitTargetSelect').value = item.restSplitTargetId;
+            }
             document.getElementById('monthNotesInput').value = item.notes || '';
             currentMonthItems = JSON.parse(JSON.stringify(item.items || []));
             currentMonthPausedItems = JSON.parse(JSON.stringify(item.pausedItems || []));
@@ -2990,7 +2976,7 @@ Regeln:
         }
 
         function calculateValuesFor(item, mKey = null) {
-            if(!item) return { netto: 0, einkaufsGeld: 0, giroPuffer: 40, sparzieleSumme: 0, notfallSparen: 0, sparkontoSplitSparen: 0, sparkontoSplitTargetId: 'sparkonto_main', bargeldSparen: 0, gesamtSparen: 0 };
+            if(!item) return { netto: 0, einkaufsGeld: 0, giroPuffer: 40, sparzieleSumme: 0, budgetSparen: 0, notfallSparen: 0, sparkontoSplitSparen: 0, sparkontoSplitTargetId: 'sparkonto_main', bargeldSparen: 0, gesamtSparen: 0 };
             const activeMonth = mKey || getSelectedMonthKey();
             const fix = getTotalFixForMonthData(item);
             const gehaltVal = item.gehalt !== undefined ? parseFloat(item.gehalt) : 2300;
@@ -3000,33 +2986,22 @@ Regeln:
             const einkaufsGeld = item.taschengeld !== undefined && !isNaN(parseFloat(item.taschengeld)) ? parseFloat(item.taschengeld) : 200;
             const giroPuffer = item.giroPuffer !== undefined && !isNaN(parseFloat(item.giroPuffer)) ? parseFloat(item.giroPuffer) : 40;
             const sparzieleSumme = getTotalGoalDeductionsForMonth(activeMonth, item);
-            const afterAbzuege = Math.max(0, netto - einkaufsGeld - giroPuffer - sparzieleSumme);
-
-            const splitMode = item.restSplitMode || 'none';
-            const splitVal = parseFloat(item.restSplitVal) || 0;
-            const targetId = item.restSplitTargetId || 'sparkonto_main';
-
-            let sparkontoSplit = 0;
-            if (splitMode === 'percent' && splitVal > 0) {
-                const pct = Math.min(100, Math.max(0, splitVal));
-                sparkontoSplit = (afterAbzuege * pct) / 100;
-            } else if (splitMode === 'fixed' && splitVal > 0) {
-                sparkontoSplit = Math.min(afterAbzuege, Math.max(0, splitVal));
-            }
-
-            const notfall = Math.max(0, afterAbzuege - sparkontoSplit);
+            const budget = Math.max(0, netto - einkaufsGeld - giroPuffer - sparzieleSumme);
+            const targetId = (item.restSplitTargetId && item.restSplitTargetId !== 'notfall') ? item.restSplitTargetId : 'sparkonto_main';
             const bargeld = parseFloat(item.bargeld) || 0;
+            const budgetRounded = Math.round(budget * 100) / 100;
             
             return { 
                 netto: Math.round(netto*100)/100, 
                 einkaufsGeld: einkaufsGeld, 
                 giroPuffer: giroPuffer,
                 sparzieleSumme: sparzieleSumme,
-                notfallSparen: Math.round(notfall*100)/100, 
-                sparkontoSplitSparen: Math.round(sparkontoSplit*100)/100,
+                budgetSparen: budgetRounded,
+                notfallSparen: 0, 
+                sparkontoSplitSparen: budgetRounded,
                 sparkontoSplitTargetId: targetId,
                 bargeldSparen: bargeld, 
-                gesamtSparen: Math.round((notfall + sparkontoSplit + sparzieleSumme + bargeld + giroPuffer)*100)/100 
+                gesamtSparen: Math.round((budgetRounded + sparzieleSumme + bargeld + giroPuffer)*100)/100 
             };
         }
 
@@ -3041,9 +3016,7 @@ Regeln:
                 bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0), 
                 taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200), 
                 giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
-                restSplitMode: document.getElementById('restSplitModeInput').value || 'none',
-                restSplitVal: numOrDefault(document.getElementById('restSplitValInput').value, 0),
-                restSplitTargetId: document.getElementById('restSplitTargetSelect').value || 'sparkonto_main',
+                restSplitTargetId: document.getElementById('restSplitTargetSelect')?.value || 'sparkonto_main',
                 booked: isBooked,
                 extraTransfers: monthData.extraTransfers || []
             };
@@ -3053,26 +3026,13 @@ Regeln:
             document.getElementById('resNetto').innerText = calc.netto.toFixed(2) + ' €';
             document.getElementById('resEinkaufspufferKpi').innerText = calc.einkaufsGeld.toFixed(2) + ' €';
             document.getElementById('resGiroPufferDisplay').innerText = '-' + calc.giroPuffer.toFixed(2) + ' €';
-            
-            let extraNotfall = 0; 
-            (monthData.extraTransfers || []).forEach(tr => { if (tr.targetId === 'notfall') extraNotfall += tr.amount; });
 
-            const splitValEl = document.getElementById('restSplitValInput');
-            if (splitValEl) {
-                splitValEl.disabled = (item.restSplitMode === 'none');
-                if (item.restSplitMode === 'none') splitValEl.value = 0;
-            }
-            const splitRow = document.getElementById('resSparkontoSplitRow');
-            if (calc.sparkontoSplitSparen > 0) {
-                const targetObj = goals.find(g => g.id === calc.sparkontoSplitTargetId);
-                const tName = targetObj ? targetObj.name : 'Sparkonto';
-                const modeSuffix = item.restSplitMode === 'percent' ? ` (${item.restSplitVal}%)` : '';
-                document.getElementById('resSparkontoSplitLabel').innerText = `💰 ${tName}${modeSuffix}:`;
-                document.getElementById('resSparkontoSplitAbzug').innerText = '-' + calc.sparkontoSplitSparen.toFixed(2) + ' €';
-                splitRow.style.display = 'flex';
-            } else {
-                splitRow.style.display = 'none';
-            }
+            const targetObj = goals.find(g => g.id === calc.sparkontoSplitTargetId);
+            const tName = targetObj ? targetObj.name : 'Sparkonto';
+            const budgetLabelEl = document.getElementById('resBudgetLabel');
+            const budgetAbzugEl = document.getElementById('resBudgetAbzug');
+            if (budgetLabelEl) budgetLabelEl.innerText = `💰 Budget (Übrig → ${tName}):`;
+            if (budgetAbzugEl) budgetAbzugEl.innerText = '+' + calc.budgetSparen.toFixed(2) + ' €';
             
             const container = document.getElementById('sparzieleBreakdownContainer'); container.innerHTML = '';
             let totalDeductions = 0;
@@ -3094,17 +3054,14 @@ Regeln:
                 }
             });
 
-            const sparplaeneAnzeige = totalDeductions > 0 ? totalDeductions : (calc.notfallSparen + calc.sparkontoSplitSparen);
-            const notfallAnzeige = totalDeductions > 0 ? (calc.notfallSparen + extraNotfall) : extraNotfall;
-            document.getElementById('resNotfallAbzug').innerText = '-' + notfallAnzeige.toFixed(2) + ' €';
             document.getElementById('resBargeld').innerText = calc.bargeldSparen.toFixed(2) + ' €';
-            document.getElementById('resSparzieleAbzug').innerText = '-' + sparplaeneAnzeige.toFixed(2) + ' €';
+            document.getElementById('resSparzieleAbzug').innerText = '-' + totalDeductions.toFixed(2) + ' €';
             
-            const finalGesamtSparen = calc.notfallSparen + calc.sparkontoSplitSparen + totalDeductions + calc.bargeldSparen + calc.giroPuffer;
+            const finalGesamtSparen = calc.budgetSparen + totalDeductions + calc.bargeldSparen + calc.giroPuffer;
             document.getElementById('resGesamtSparenKpi').innerText = finalGesamtSparen.toFixed(2) + ' €';
 
             const fixSum = getTotalFixForMonthData(item);
-            const toWithdraw = calc.einkaufsGeld + calc.bargeldSparen + calc.notfallSparen + calc.sparkontoSplitSparen + totalDeductions;
+            const toWithdraw = calc.einkaufsGeld + calc.bargeldSparen + calc.budgetSparen + totalDeductions;
             const keepOnGiro = fixSum + calc.giroPuffer;
             document.getElementById('atmCashToWithdrawDisplay').innerText = toWithdraw.toFixed(2) + ' €';
             document.getElementById('giroKeepOnAccountDisplay').innerText = keepOnGiro.toFixed(2) + ' €';
@@ -3182,23 +3139,23 @@ Regeln:
                 } 
             });
 
-            let sum = (parseFloat(goal.manualOffset) || 0) + (['notfall', 'freizeit', 'kassette'].includes(goal.id) || goal.type === 'notfall_sub' || goal.type === 'giro_puffer' ? 0 : (parseFloat(goal.manualCurrent) || 0));
+            let sum = (parseFloat(goal.manualOffset) || 0) + (['notfall', 'freizeit', 'kassette'].includes(goal.id) || goal.type === 'notfall_sub' || goal.type === 'sparkonto' || goal.type === 'giro_puffer' ? 0 : (parseFloat(goal.manualCurrent) || 0));
             Object.keys(entries || {}).sort().forEach(k => {
                 if(k <= upto && entries[k]?.booked) {
                     let calc = calculateValuesFor(entries[k], k);
                     let extra = 0;
                     (entries[k]?.extraTransfers || []).forEach(tr => { if(tr.targetId === goal.id) extra += parseFloat(tr.amount) || 0; });
 
-                    if(goal.id === 'notfall') {
-                        sum += calc.notfallSparen + calc.sparzieleSumme + extra;
-                    } else if(goal.type === 'giro_puffer') {
+                    if(goal.type === 'giro_puffer') {
                         sum += calc.giroPuffer + extra;
+                    } else if(goal.id === 'kassette') {
+                        sum += calc.bargeldSparen + extra;
                     } else {
                         let scheduled = (!goal.startMonth || k >= goal.startMonth) ? getActiveDeductionsForGoal(goal, k) : 0;
                         sum += (extra > 0 ? extra : scheduled);
                     }
                     if(calc.sparkontoSplitTargetId === goal.id) {
-                        sum += calc.sparkontoSplitSparen;
+                        sum += calc.budgetSparen;
                     }
                 }
             });
@@ -3256,8 +3213,6 @@ Regeln:
                         bargeld: numOrDefault(document.getElementById('bargeldInput').value, 0),
                         taschengeld: numOrDefault(document.getElementById('taschengeldInput').value, 200),
                         giroPuffer: numOrDefault(document.getElementById('giroPufferInput').value, 40),
-                        restSplitMode: document.getElementById('restSplitModeInput')?.value || 'none',
-                        restSplitVal: numOrDefault(document.getElementById('restSplitValInput')?.value, 0),
                         restSplitTargetId: document.getElementById('restSplitTargetSelect')?.value || 'sparkonto_main',
                         booked: !!document.getElementById('gehaltBookedInput')?.checked,
                         extraTransfers: (entries[k]?.extraTransfers) || []
@@ -3269,9 +3224,7 @@ Regeln:
                 if (u && u.endDate && k >= u.endDate.slice(0, 7)) isTerminated = true;
 
                 if (!isTerminated) {
-                    if (goal.id === 'notfall') {
-                        add = calc.notfallSparen + calc.sparzieleSumme;
-                    } else if (goal.type === 'giro_puffer') {
+                    if (goal.type === 'giro_puffer') {
                         add = calc.giroPuffer;
                     } else if (goal.id === 'kassette') {
                         add = calc.bargeldSparen;
@@ -3282,7 +3235,7 @@ Regeln:
                         add = extra > 0 ? extra : scheduled;
                     }
                     if (calc.sparkontoSplitTargetId === goalId) {
-                        add += calc.sparkontoSplitSparen;
+                        add += calc.budgetSparen;
                     }
                 }
 
@@ -3420,21 +3373,21 @@ Regeln:
         function renderHistory() {
             const tableBody = document.getElementById('monthSavingsTableBody');
             let base = getSelectedMonthKey();
-            let runningNotfall = getSavedAmountForGoalUpTo(goals.find(g => g.id === 'notfall'), base);
             let runningKassette = getSavedAmountForGoalUpTo(goals.find(g => g.id === 'kassette'), base);
             
             let subKontenRunning = {};
+            const goalProjMaps = {};
             goals.forEach(g => {
                 if(g.id !== 'notfall' && g.id !== 'kassette' && g.id !== 'freizeit') {
                     subKontenRunning[g.id] = getSavedAmountForGoalUpTo(g, base);
+                    const pData = getGoalData(g.id);
+                    goalProjMaps[g.id] = {};
+                    (pData.breakdown || []).forEach(b => { goalProjMaps[g.id][b.month] = b.totalSoFar; });
                 }
             });
-
-            const notfallProjectionData = getGoalData('notfall');
-            const notfallProjMap = {};
-            (notfallProjectionData.breakdown || []).forEach(b => {
-                notfallProjMap[b.month] = b.totalSoFar;
-            });
+            const kassetteProjData = getGoalData('kassette');
+            const kassetteProjMap = {};
+            (kassetteProjData.breakdown || []).forEach(b => { kassetteProjMap[b.month] = b.totalSoFar; });
 
             let allM = new Set(); let t = base; 
             for(let i=0; i<12; i++) { allM.add(t); t = getNextMonthKey(t); }
@@ -3443,21 +3396,19 @@ Regeln:
 
             Array.from(allM).sort().forEach(k => {
                 const item = getMonthDataOrFallback(k), calc = calculateValuesFor(item, k);
-                let extraN = 0; 
                 (item.extraTransfers || []).forEach(tr => { 
-                    if (tr.targetId === 'notfall') extraN += tr.amount; 
-                    else if (subKontenRunning[tr.targetId] !== undefined) subKontenRunning[tr.targetId] += tr.amount;
+                    if (subKontenRunning[tr.targetId] !== undefined) subKontenRunning[tr.targetId] += tr.amount;
                 });
 
-                runningNotfall += calc.notfallSparen + calc.sparzieleSumme + extraN;
-                const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
                 runningKassette += calc.bargeldSparen;
+                const kassetteStand = kassetteProjMap[k] !== undefined ? kassetteProjMap[k] : runningKassette;
 
-                if (calc.sparkontoSplitSparen > 0 && subKontenRunning[calc.sparkontoSplitTargetId] !== undefined) {
-                    subKontenRunning[calc.sparkontoSplitTargetId] += calc.sparkontoSplitSparen;
+                if (calc.budgetSparen > 0 && subKontenRunning[calc.sparkontoSplitTargetId] !== undefined) {
+                    subKontenRunning[calc.sparkontoSplitTargetId] += calc.budgetSparen;
                 }
 
                 let giroPufferApplied = false;
+                let subTotal = 0;
                 goals.forEach(g => {
                     if(g.id !== 'notfall' && g.id !== 'kassette' && g.id !== 'freizeit' && subKontenRunning[g.id] !== undefined) {
                         if(g.type === 'giro_puffer') {
@@ -3469,14 +3420,21 @@ Regeln:
                             let hasExtra = (item.extraTransfers || []).some(tr => tr.targetId === g.id);
                             if (!hasExtra) subKontenRunning[g.id] += getActiveDeductionsForGoal(g, k);
                         }
+                        const gHochrechnung = (goalProjMaps[g.id] && goalProjMaps[g.id][k] !== undefined) ? goalProjMaps[g.id][k] : subKontenRunning[g.id];
+                        subTotal += gHochrechnung;
                     }
                 });
 
-                const splitTargetStand = subKontenRunning[calc.sparkontoSplitTargetId] || 0;
-                const total = runningNotfall + runningKassette + Object.values(subKontenRunning).reduce((a,b)=>a+b, 0); 
-                netWorth.push({ month: k, stand: total, notfallStand: notfallHochrechnung, booked: item.booked });
+                const targetId = calc.sparkontoSplitTargetId || 'sparkonto_main';
+                const targetObj = goals.find(g => g.id === targetId);
+                const targetName = targetObj ? targetObj.name : 'Sparkonto';
+                const budgetTargetHochrechnung = (goalProjMaps[targetId] && goalProjMaps[targetId][k] !== undefined)
+                    ? goalProjMaps[targetId][k]
+                    : (subKontenRunning[targetId] || 0);
+                const total = kassetteStand + subTotal; 
+                netWorth.push({ month: k, stand: total, budgetTargetStand: budgetTargetHochrechnung, budgetTargetName: targetName, booked: item.booked });
                 
-                rowsHtml.push(`<tr onclick="syncMonthInput('${k}'); switchTab('aktuel-view', document.querySelectorAll('.tab-btn')[0]);"><td><strong>${k}</strong></td><td>${item.booked?'✅':'PLAN 🔮'}</td><td class="val-highlight">+${calc.gesamtSparen.toFixed(2)} €</td><td class="sensitive-val">${notfallHochrechnung.toFixed(2)} €</td><td class="sensitive-val">${splitTargetStand.toFixed(2)} €</td><td><strong class="sensitive-val">${total.toFixed(2)} €</strong></td></tr>`);
+                rowsHtml.push(`<tr onclick="syncMonthInput('${k}'); switchTab('aktuel-view', document.querySelectorAll('.tab-btn')[0]);"><td><strong>${k}</strong></td><td>${item.booked?'✅':'PLAN 🔮'}</td><td class="val-highlight">+${calc.gesamtSparen.toFixed(2)} €</td><td class="sensitive-val">+${calc.budgetSparen.toFixed(2)} €</td><td class="sensitive-val">${budgetTargetHochrechnung.toFixed(2)} €</td><td><strong class="sensitive-val">${total.toFixed(2)} €</strong></td></tr>`);
             });
             if (tableBody) tableBody.innerHTML = rowsHtml.join('');
             renderNetWorthChart(netWorth); renderGoals();
@@ -3487,8 +3445,8 @@ Regeln:
             const max = Math.max(...data.map(d=>d.stand), 1);
             container.innerHTML = data.map(d => {
                 const pct = (d.stand / max) * 100;
-                const nfVal = d.notfallStand || 0;
-                const nfPct = (nfVal / max) * 100;
+                const btVal = d.budgetTargetStand || 0;
+                const btPct = (btVal / max) * 100;
                 return `
                 <div class="chart-bar-row" style="padding:8px 10px;">
                     <div style="font-size:0.75rem; font-weight:800; color:var(--text-main); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
@@ -3506,11 +3464,11 @@ Regeln:
                         </div>
                         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px;">
                             <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; margin-bottom:4px;">
-                                <span style="color:var(--accent); font-weight:700;">🛡️ Notfallkonto</span>
-                                <span class="sensitive-val" style="font-weight:800; color:var(--accent); font-size:0.75rem;">${nfVal.toFixed(2)} €</span>
+                                <span style="color:var(--accent); font-weight:700;">🎯 ${d.budgetTargetName || 'Budget-Konto'}</span>
+                                <span class="sensitive-val" style="font-weight:800; color:var(--accent); font-size:0.75rem;">${btVal.toFixed(2)} €</span>
                             </div>
                             <div class="progress-bar-container" style="margin-top:0; height:6px;">
-                                <div class="progress-bar-fill" style="width:${nfPct}%; background:var(--accent);"></div>
+                                <div class="progress-bar-fill" style="width:${btPct}%; background:var(--accent);"></div>
                             </div>
                         </div>
                     </div>
@@ -3662,7 +3620,7 @@ Regeln:
         }
 
         function getGoalIcon(g) {
-            if (g.id === 'notfall' || g.type === 'notfall_sub') return '🛡️';
+            if (g.id === 'notfall' || g.type === 'notfall_sub' || g.type === 'sparkonto' || g.id === 'sparkonto_main') return '💰';
             if (g.type === 'giro_puffer') return '🏦';
             if (g.id === 'kassette') return '🪙';
             if (urlaubeList.some(u => u.goalId === g.id)) return '✈️';
@@ -3677,14 +3635,19 @@ Regeln:
             const list = document.getElementById('goalsList');
             const selMonth = getSelectedMonthKey();
             const [curY, curM] = selMonth.split('-').map(Number);
+            const activeBudgetTargetId = document.getElementById('restSplitTargetSelect')?.value || getMonthDataOrFallback(selMonth).restSplitTargetId || 'sparkonto_main';
             if (list) {
                 list.innerHTML = goals.map((g, idx) => {
                     const cur = getSavedAmountForGoalUpTo(g, selMonth); 
+                    const projData = getGoalData(g.id);
+                    const projTotal = projData.projectedTotal !== undefined ? projData.projectedTotal : cur;
+                    const projEndMonth = (projData.breakdown && projData.breakdown.length > 0) ? projData.breakdown[projData.breakdown.length - 1].month : `${curY + 1}-12`;
                     const targetVal = parseFloat(g.target) || 0;
                     const hasTarget = targetVal > 0;
                     const pct = hasTarget ? Math.min(100, (cur / targetVal) * 100) : 0;
                     const isCompleted = hasTarget && pct >= 100;
-                    const isSub = g.type === 'notfall_sub';
+                    const isBudgetTarget = (g.id === activeBudgetTargetId);
+                    const isSub = g.type === 'notfall_sub' || g.type === 'sparkonto' || isBudgetTarget;
                     const isGiroPuffer = g.type === 'giro_puffer';
                     const icon = getGoalIcon(g);
 
@@ -3703,8 +3666,9 @@ Regeln:
                         <div class="goal-card-box" style="${isSub ? 'border-left: 4px solid var(--accent-green);' : (isGiroPuffer ? 'border-left: 4px solid var(--accent);' : '')}">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('${g.id}')">
-                                    <div>
+                                    <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
                                         <span class="history-date">${icon} ${g.name}</span>
+                                        ${isBudgetTarget ? '<span class="badge" style="background:var(--accent-green-soft); color:var(--accent-green);">💰 Budget-Konto</span>' : ''}
                                         ${isCompleted ? '<span class="badge" style="background:#fef3c7; color:#d97706;">👑 100%</span>' : ''}
                                     </div>
                                     <span style="font-size:0.7rem; color:var(--accent-red); cursor:pointer;" onclick="event.stopPropagation(); deleteGoalDirect(${idx})">🗑️</span>
@@ -3726,12 +3690,16 @@ Regeln:
                                     </div>
                                     <strong class="${pct < 0 ? 'val-red' : 'val-highlight'}" style="font-size:0.8rem; cursor:pointer;" onclick="openModal('${g.id}')">${hasTarget ? pct.toFixed(0) + '%' : '♾️'}</strong>
                                 </div>
+                                <div style="margin-top:5px; padding:4px 7px; border-radius:6px; background:var(--accent-soft); display:flex; justify-content:space-between; align-items:center; font-size:0.7rem; cursor:pointer;" onclick="openModal('${g.id}')">
+                                    <span style="color:var(--accent); font-weight:700;">🔮 Hochrechnung (${projEndMonth}):</span>
+                                    <strong class="sensitive-val" style="color:${projTotal < 0 ? 'var(--accent-red)' : 'var(--accent)'};">${projTotal.toFixed(2)} €</strong>
+                                </div>
                                 ${sparkontoOverrides[g.id] !== undefined ? `<div style="font-size:0.65rem; color:var(--accent-orange); font-weight:700; margin-top:3px;">✏️ Manueller Kontostand aktiv</div>` : ''}
                                 ${hasTarget ? `<div class="progress-bar-container" style="cursor:pointer;" onclick="openModal('${g.id}')"><div class="progress-bar-fill" style="width:${Math.max(0, pct)}%;"></div></div>` : ''}
                             </div>
                             <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:0.68rem; color:var(--text-sub);">
                                 <div style="font-weight:bold; color:var(--accent-green);">${reachText}</div>
-                                <div style="cursor:pointer; color:var(--accent); font-weight:600;" onclick="openModal('${g.id}')">Edit ⚙️</div>
+                                <div style="cursor:pointer; color:var(--accent); font-weight:600;" onclick="openModal('${g.id}')">Details & Verlauf ⚙️</div>
                             </div>
                         </div>
                     `;
@@ -3824,7 +3792,7 @@ Regeln:
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
             if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined) {
                 sparkontoOverrides[g.id] = Math.round(((parseFloat(sparkontoOverrides[g.id]) || 0) + amt) * 100) / 100;
-            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'sparkonto' || g.type === 'giro_puffer') {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) + amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) + amt;
@@ -3837,7 +3805,7 @@ Regeln:
             const g = goals.find(x => x.id === currentModalGoalId); if(!g) return;
             if (sparkontoOverrides && sparkontoOverrides[g.id] !== undefined) {
                 sparkontoOverrides[g.id] = Math.max(0, Math.round(((parseFloat(sparkontoOverrides[g.id]) || 0) - amt) * 100) / 100);
-            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'giro_puffer') {
+            } else if(['notfall','freizeit'].includes(g.id) || g.type === 'notfall_sub' || g.type === 'sparkonto' || g.type === 'giro_puffer') {
                 g.manualOffset = (parseFloat(g.manualOffset) || 0) - amt;
             } else {
                 g.manualCurrent = (parseFloat(g.manualCurrent) || 0) - amt;
@@ -3856,7 +3824,7 @@ Regeln:
             const evMon = document.getElementById('zielPlannedEventMonth')?.value || '';
             const plannedEvents = (evAmt > 0 && evMon) ? [{ id: Date.now() + Math.random(), type: evType, month: evMon, amount: evAmt, note: evType === 'in' ? 'Geplante Einnahme' : 'Geplante Ausgabe' }] : [];
             const startAmt = parseFloat(document.getElementById('zielStart').value)||0;
-            const usesOffset = ['notfall','freizeit'].includes(id) || type === 'notfall_sub' || type === 'giro_puffer';
+            const usesOffset = ['notfall','freizeit'].includes(id) || type === 'notfall_sub' || type === 'sparkonto' || type === 'giro_puffer';
             goals.push({ id, name, target, type, fixedMonthly: parseFloat(document.getElementById('zielFixedMonthly').value)||0, startMonth: getSelectedMonthKey(), endDate: document.getElementById('zielAutoDivideCheckbox').checked?document.getElementById('zielEndMonthInput').value:null, manualCurrent: usesOffset ? 0 : startAmt, manualOffset: usesOffset ? startAmt : 0, capAtTarget: document.getElementById('zielCapAtTargetCheckbox').checked, plannedEvents });
             
             if(document.getElementById('zielAutoUrlaubCheckbox').checked) {
