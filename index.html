@@ -3104,6 +3104,7 @@ Regeln:
 
         function getSelectedMonthKey() { return document.getElementById('monthInput').value || getAnchorCurrentMonthKey(); }
         function getNextMonthKey(k) { const [y, m] = k.split('-').map(Number); return m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2, '0')}`; }
+        function getPrevMonthKey(k) { const [y, m] = k.split('-').map(Number); return m === 1 ? `${y-1}-12` : `${y}-${String(m-1).padStart(2, '0')}`; }
 
         function isExpenseDeletedInOrBefore(nameLower, m) {
             return Object.keys(entries).some(k => k <= m && Array.isArray(entries[k]?.deletedItems) && entries[k].deletedItems.includes(nameLower));
@@ -4176,7 +4177,7 @@ Regeln:
                     }
                     
                     return `
-                        <div class="goal-card-box" style="${isSys ? 'border-left: 4px solid var(--accent-green); background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);' : (isSub ? 'border-left: 4px solid var(--accent-green);' : (isGiroPuffer ? 'border-left: 4px solid var(--accent);' : ''))}">
+                        <div class="goal-card-box" style="${isSys ? 'border-left: 4px solid var(--accent-green); background: var(--card-bg);' : (isSub ? 'border-left: 4px solid var(--accent-green);' : (isGiroPuffer ? 'border-left: 4px solid var(--accent);' : ''))}">
                             <div>
                                 <div style="display:flex; justify-content:space-between; align-items:center; cursor:pointer;" onclick="openModal('${g.id}')">
                                     <div>
