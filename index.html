@@ -1316,7 +1316,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.19";
+        const APP_VERSION = "v6.20";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -2773,7 +2773,7 @@ Regeln:
                 const shouldSave = (k) => saveAll || keySet.has(k);
 
                 if (shouldSave('entries')) localStorage.setItem('finanz_entries_local', JSON.stringify(entries));
-                if (shouldSave('goals')) localStorage.setItem('finanz_goals_local', JSON.stringify(goals));
+                if (shouldSave('goals')) { ensureSystemSurplusGoal(); localStorage.setItem('finanz_goals_local', JSON.stringify(goals)); }
                 if (shouldSave('transfers')) localStorage.setItem('finanz_transfers_local', JSON.stringify(transfersList));
                 if (shouldSave('urlaube')) {
                     localStorage.setItem('finanz_urlaube_local', JSON.stringify(urlaubeList));
@@ -2879,7 +2879,7 @@ Regeln:
                             entries = {}; 
                             Object.keys(remoteData.entries).forEach(k => { if(k >= "2026-12") { entries[k] = remoteData.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } });
                         }
-                        if(remoteData.goals) { goals = remoteData.goals; ensureSystemSurplusGoal(); }
+                        if(remoteData.goals) { goals = remoteData.goals; } ensureSystemSurplusGoal();
                         if(remoteData.transfersList) transfersList = remoteData.transfersList;
                         if(remoteData.urlaubeList) urlaubeList = remoteData.urlaubeList;
                         if(remoteData.activeUrlaubGoalId) activeUrlaubGoalId = remoteData.activeUrlaubGoalId;
@@ -2997,7 +2997,7 @@ Regeln:
                     try {
                         const p = JSON.parse(e.target.result);
                         if(p.entries) { entries = {}; Object.keys(p.entries).forEach(k => { if(k >= "2026-12") { entries[k] = p.entries[k]; entries[k].extraTransfers = entries[k].extraTransfers || []; } }); }
-                        if(p.goals) { goals = p.goals; ensureSystemSurplusGoal(); } if(p.transfersList) transfersList = p.transfersList;
+                        if(p.goals) { goals = p.goals; } ensureSystemSurplusGoal(); if(p.transfersList) transfersList = p.transfersList;
                         if(p.urlaubeList) urlaubeList = p.urlaubeList; if(p.activeUrlaubGoalId) activeUrlaubGoalId = p.activeUrlaubGoalId;
                         if(p.cashBreakdown) cashBreakdown = p.cashBreakdown; if(p.haushaltItems) haushaltItems = p.haushaltItems;
                         if(p.debtOverrides) debtOverrides = p.debtOverrides;
@@ -3021,7 +3021,7 @@ Regeln:
         function resetAllGoalStornosGlobally() {
             if(!confirm('Möchtest du alle Ziel-Stornos und Enddaten zurücksetzen, sodass alle Sparziele wieder standardmäßig weiterlaufen?')) return;
             createSafetySnapshot('resetAllGoalStornos');
-            goals.forEach(g => { g.endDate = null; });
+            ensureSystemSurplusGoal(); goals.forEach(g => { g.endDate = null; });
             Object.keys(entries).forEach(m => { if(entries[m]) entries[m].extraTransfers = []; });
             transfersList = [];
             saveLocally(); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); showToast('Auf Standard zurückgesetzt! (Rückgängig verfügbar) 🔄');
@@ -4145,6 +4145,7 @@ Regeln:
         }
 
         function renderGoals() {
+            ensureSystemSurplusGoal();
             const list = document.getElementById('goalsList');
             const selMonth = getSelectedMonthKey();
             const [curY, curM] = selMonth.split('-').map(Number);
