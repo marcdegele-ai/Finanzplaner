@@ -235,7 +235,7 @@
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Optik-Feinschliff v6.23 */
+        /* Optik-Feinschliff v6.24 */
         header h1 {
             background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
             -webkit-background-clip: text;
@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.23</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.24</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1279,7 +1279,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.23";
+        const APP_VERSION = "v6.24";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -3046,17 +3046,22 @@ Regeln:
             if (item && item.receipt) showReceiptModal(item.receipt);
         }
         function closeReceiptModal() { document.getElementById('receiptModal').classList.remove('active'); }
-        function loadCashBreakdownToUI() { ['100','50','20','10','5','2','1','050','020'].forEach(k => { document.getElementById('c' + k).value = cashBreakdown['c' + k] || 0; }); calcCashBox(false); }
+        function getCashBoxTotal() {
+            const cb = cashBreakdown || {};
+            const total = ((parseInt(cb.c100) || 0) * 100) + ((parseInt(cb.c50) || 0) * 50) + ((parseInt(cb.c20) || 0) * 20) + ((parseInt(cb.c10) || 0) * 10) + ((parseInt(cb.c5) || 0) * 5) + ((parseInt(cb.c2) || 0) * 2) + ((parseInt(cb.c1) || 0) * 1) + ((parseInt(cb.c050) || 0) * 0.5) + ((parseInt(cb.c020) || 0) * 0.2);
+            return Math.round(total * 100) / 100;
+        }
+        function loadCashBreakdownToUI() { ['100','50','20','10','5','2','1','050','020'].forEach(k => { const el = document.getElementById('c' + k); if(el) el.value = cashBreakdown['c' + k] || 0; }); calcCashBox(false); }
         function incrementCash(id) { const el = document.getElementById(id); el.value = (parseInt(el.value) || 0) + 1; calcCashBox(); }
 
         function calcCashBox(shouldSave = true) {
             ['100','50','20','10','5','2','1','050','020'].forEach(k => { cashBreakdown['c' + k] = parseInt(document.getElementById('c' + k).value) || 0; });
-            const total = (cashBreakdown.c100 * 100) + (cashBreakdown.c50 * 50) + (cashBreakdown.c20 * 20) + (cashBreakdown.c10 * 10) + (cashBreakdown.c5 * 5) + (cashBreakdown.c2 * 2) + (cashBreakdown.c1 * 1) + (cashBreakdown.c050 * 0.5) + (cashBreakdown.c020 * 0.2);
+            const total = getCashBoxTotal();
             document.getElementById('cashTotalBadge').innerText = total.toFixed(2) + ' €';
-            let kGoal = goals.find(g => g.id === 'kassette'); if(kGoal) kGoal.manualCurrent = total;
+            let kGoal = goals.find(g => g.id === 'kassette' || g.type === 'kassette'); if(kGoal) kGoal.manualCurrent = total;
             if(shouldSave) { saveLocally(['cash', 'goals']); renderHistory(); renderGoals(); }
         }
-        function saveCashBoxLocally() { calcCashBox(false); saveLocally(['cash', 'goals']); alert('Gespeichert! 🪙'); renderHistory(); }
+        function saveCashBoxLocally() { calcCashBox(false); saveLocally(['cash', 'goals']); renderHistory(); renderGoals(); showToast('Stückelung gespeichert! 🪙'); }
 
         function switchTab(viewId, btnEl) {
             document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
@@ -3594,10 +3599,10 @@ Regeln:
 
         function getSavedAmountForGoalUpTo(goal, upto) {
             if(!goal) return 0;
-            if(goal.id === 'kassette') {
-                const cbTotal = (cashBreakdown.c100 * 100) + (cashBreakdown.c50 * 50) + (cashBreakdown.c20 * 20) + (cashBreakdown.c10 * 10) + (cashBreakdown.c5 * 5) + (cashBreakdown.c2 * 2) + (cashBreakdown.c1 * 1) + (cashBreakdown.c050 * 0.5) + (cashBreakdown.c020 * 0.2);
+            if(goal.id === 'kassette' || goal.type === 'kassette') {
+                const cbTotal = getCashBoxTotal();
                 const mc = parseFloat(goal.manualCurrent || 0);
-                return mc > 0 ? mc : cbTotal;
+                return cbTotal > 0 ? cbTotal : mc;
             }
             if(goal.id === 'freizeit') return 0;
 
@@ -3722,7 +3727,7 @@ Regeln:
                     totalSoFar: proj 
                 });
             });
-            return { total: (goal.id === 'kassette'?goal.manualCurrent:sum), projectedTotal: proj, breakdown };
+            return { total: ((goal.id === 'kassette' || goal.type === 'kassette') ? (getCashBoxTotal() || goal.manualCurrent || 0) : sum), projectedTotal: proj, breakdown };
         }
         function getSavedAmountForGoal(goal) { return goal ? getGoalData(goal.id).total : 0; }
 
@@ -3826,8 +3831,9 @@ Regeln:
         function renderHistory() {
             const tableBody = document.getElementById('monthSavingsTableBody');
             let base = getSelectedMonthKey();
+            const kGoalObj = goals.find(g => g.id === 'kassette' || g.type === 'kassette');
             let runningNotfall = getSavedAmountForGoalUpTo(goals.find(g => g.id === 'notfall'), base);
-            let runningKassette = getSavedAmountForGoalUpTo(goals.find(g => g.id === 'kassette'), base);
+            let runningKassette = kGoalObj ? getSavedAmountForGoalUpTo(kGoalObj, base) : getCashBoxTotal();
             
             let subKontenRunning = {};
             goals.forEach(g => {
@@ -3858,7 +3864,8 @@ Regeln:
 
                 runningNotfall += calc.notfallSparen + extraN;
                 const notfallHochrechnung = notfallProjMap[k] !== undefined ? notfallProjMap[k] : runningNotfall;
-                runningKassette += calc.bargeldSparen + extraK;
+                const kasseGoalFixed = kGoalObj ? (parseFloat(kGoalObj.fixedMonthly) || 0) : 0;
+                runningKassette += calc.bargeldSparen + extraK + kasseGoalFixed;
 
                 if (calc.sparkontoSplitSparen > 0 && subKontenRunning[calc.sparkontoSplitTargetId] !== undefined) {
                     subKontenRunning[calc.sparkontoSplitTargetId] += calc.sparkontoSplitSparen;
