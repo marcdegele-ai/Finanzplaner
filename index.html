@@ -235,7 +235,7 @@
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Optik-Feinschliff v6.24 */
+        /* Optik-Feinschliff v6.25 */
         header h1 {
             background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
             -webkit-background-clip: text;
@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.24</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.25</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1279,7 +1279,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.24";
+        const APP_VERSION = "v6.25";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -3890,8 +3890,9 @@ Regeln:
 
                 const activeSplitId = defaultSavingsGoalId || calc.sparkontoSplitTargetId || 'sparkonto_main';
                 const splitTargetStand = subKontenRunning[activeSplitId] || 0;
+                const kassetteGesamtStand = Math.round((runningKassette + notfallHochrechnung) * 100) / 100;
                 const total = runningNotfall + runningKassette + Object.values(subKontenRunning).reduce((a,b)=>a+b, 0); 
-                netWorth.push({ month: k, stand: total, kassetteStand: runningKassette, notfallStand: notfallHochrechnung, sparkontoStand: splitTargetStand, booked: item.booked });
+                netWorth.push({ month: k, stand: total, kassetteStand: kassetteGesamtStand, notfallStand: notfallHochrechnung, sparkontoStand: splitTargetStand, booked: item.booked });
                 
                 rowsHtml.push(`<tr onclick="syncMonthInput('${k}'); switchTab('aktuel-view', document.querySelectorAll('.tab-btn')[0]);"><td><strong>${k}</strong></td><td>${item.booked?'✅':'PLAN 🔮'}</td><td class="val-highlight">+${calc.gesamtSparen.toFixed(2)} €</td><td class="sensitive-val">${notfallHochrechnung.toFixed(2)} €</td><td class="sensitive-val">${splitTargetStand.toFixed(2)} €</td><td><strong class="sensitive-val">${total.toFixed(2)} €</strong></td></tr>`);
             });
