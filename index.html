@@ -235,7 +235,7 @@
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Optik-Feinschliff v6.25 */
+        /* Optik-Feinschliff v6.26 */
         header h1 {
             background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
             -webkit-background-clip: text;
@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.25</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.26</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1279,7 +1279,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.25";
+        const APP_VERSION = "v6.26";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -3844,8 +3844,10 @@ Regeln:
 
             const notfallProjectionData = getGoalData('notfall');
             const notfallProjMap = {};
+            const notfallMonthlyMap = {};
             (notfallProjectionData.breakdown || []).forEach(b => {
                 notfallProjMap[b.month] = b.totalSoFar;
+                notfallMonthlyMap[b.month] = b.amount;
             });
 
             let allM = new Set(); let t = base; 
@@ -3891,8 +3893,9 @@ Regeln:
                 const activeSplitId = defaultSavingsGoalId || calc.sparkontoSplitTargetId || 'sparkonto_main';
                 const splitTargetStand = subKontenRunning[activeSplitId] || 0;
                 const kassetteGesamtStand = Math.round((runningKassette + notfallHochrechnung) * 100) / 100;
+                const notfallMonatsSparbetrag = notfallMonthlyMap[k] !== undefined ? notfallMonthlyMap[k] : (calc.notfallSparen + extraN);
                 const total = runningNotfall + runningKassette + Object.values(subKontenRunning).reduce((a,b)=>a+b, 0); 
-                netWorth.push({ month: k, stand: total, kassetteStand: kassetteGesamtStand, notfallStand: notfallHochrechnung, sparkontoStand: splitTargetStand, booked: item.booked });
+                netWorth.push({ month: k, stand: total, kassetteStand: kassetteGesamtStand, notfallStand: notfallMonatsSparbetrag, sparkontoStand: splitTargetStand, booked: item.booked });
                 
                 rowsHtml.push(`<tr onclick="syncMonthInput('${k}'); switchTab('aktuel-view', document.querySelectorAll('.tab-btn')[0]);"><td><strong>${k}</strong></td><td>${item.booked?'✅':'PLAN 🔮'}</td><td class="val-highlight">+${calc.gesamtSparen.toFixed(2)} €</td><td class="sensitive-val">${notfallHochrechnung.toFixed(2)} €</td><td class="sensitive-val">${splitTargetStand.toFixed(2)} €</td><td><strong class="sensitive-val">${total.toFixed(2)} €</strong></td></tr>`);
             });
@@ -3925,7 +3928,7 @@ Regeln:
                         </div>
                         <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px; min-width:0;">
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.68rem; margin-bottom:4px;">
-                                <span style="color:var(--accent); font-weight:700; white-space:nowrap;">🛡️ Notfall</span>
+                                <span style="color:var(--accent); font-weight:700; white-space:nowrap;">🛡️ Monatlich</span>
                                 <span class="sensitive-val" style="font-weight:800; color:var(--accent); font-size:0.74rem; white-space:nowrap;">${nfVal.toFixed(2)} €</span>
                             </div>
                             <div class="progress-bar-container" style="margin-top:0; height:6px;">
