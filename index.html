@@ -235,7 +235,7 @@
             100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
         }
 
-        /* Optik-Feinschliff v6.22 */
+        /* Optik-Feinschliff v6.23 */
         header h1 {
             background: linear-gradient(135deg, var(--accent) 0%, #3b82f6 55%, #10b981 100%);
             -webkit-background-clip: text;
@@ -322,7 +322,7 @@
                 <h1>📊 Mein Finanzplaner</h1>
                 <button class="btn-secondary" id="darkModeToggleBtn" style="padding:4px 8px; font-size:0.75rem;" onclick="toggleDarkMode()" title="Dark Mode umschalten">🌙</button>
             </div>
-            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.22</span> • Swipe-Navigation aktiv 👈👉</div>
+            <div class="app-creator-sub">Ersteller: Marc Degele • <span id="appVersionBadge" style="background:var(--accent-soft); color:var(--accent); padding:1px 6px; border-radius:6px; font-weight:800;">v6.23</span> • Swipe-Navigation aktiv 👈👉</div>
             <div class="user-bar">
                 <span>👤 Status: <strong style="color:var(--accent-green);">Bereit ✅</strong></span>
                 <span class="cloud-status" id="cloudStatusLabel" onclick="openCloudModal()">⚡ Cloud-Sync</span>
@@ -1279,7 +1279,7 @@
     <div id="toastBanner" class="toast-banner"></div>
 
     <script>
-        const APP_VERSION = "v6.22";
+        const APP_VERSION = "v6.23";
 
         function escapeHtml(str) {
             if (str === null || str === undefined) return '';
@@ -1582,6 +1582,7 @@ const SYSTEM_SURPLUS_ID = 'sys_surplus';
             updateHHKategorien();
             updateLastUpdateDisplay();
             checkUrlaubTabVisibility();
+            loadCashBreakdownToUI();
             loadMonthData();
             updateCloudStatusLabel();
             updateSubKontoDropdowns();
@@ -3593,7 +3594,11 @@ Regeln:
 
         function getSavedAmountForGoalUpTo(goal, upto) {
             if(!goal) return 0;
-            if(goal.id === 'kassette') return parseFloat(goal.manualCurrent || 0);
+            if(goal.id === 'kassette') {
+                const cbTotal = (cashBreakdown.c100 * 100) + (cashBreakdown.c50 * 50) + (cashBreakdown.c20 * 20) + (cashBreakdown.c10 * 10) + (cashBreakdown.c5 * 5) + (cashBreakdown.c2 * 2) + (cashBreakdown.c1 * 1) + (cashBreakdown.c050 * 0.5) + (cashBreakdown.c020 * 0.2);
+                const mc = parseFloat(goal.manualCurrent || 0);
+                return mc > 0 ? mc : cbTotal;
+            }
             if(goal.id === 'freizeit') return 0;
 
             let diff = 0; 
@@ -3646,7 +3651,7 @@ Regeln:
             while (sim <= maxPlanningMonth) { monthList.push(sim); sim = getNextMonthKey(sim); }
 
             const prevMonthKey = getPrevMonthKey(base);
-            let sum = goal.id === 'kassette' ? parseFloat(goal.manualCurrent || 0) : getSavedAmountForGoalUpTo(goal, prevMonthKey);
+            let sum = goal.id === 'kassette' ? getSavedAmountForGoalUpTo(goal, prevMonthKey) : getSavedAmountForGoalUpTo(goal, prevMonthKey);
             let proj = sum, breakdown = [];
             const todayISO = getTodayLocalISO();
 
@@ -3901,19 +3906,19 @@ Regeln:
                         <span>${d.month} ${d.booked?'✅':'(Geplant)'}</span>
                     </div>
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
-                        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; margin-bottom:4px;">
-                                <span style="color:var(--accent-orange); font-weight:700;">🪙 Kassette</span>
-                                <span class="val-orange" style="font-size:0.75rem;">${kasseVal.toFixed(2)} €</span>
+                        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px; min-width:0;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.68rem; margin-bottom:4px;">
+                                <span style="color:var(--accent-orange); font-weight:700; white-space:nowrap;">🪙 Kassette</span>
+                                <span class="val-orange" style="font-size:0.74rem; white-space:nowrap;">${kasseVal.toFixed(2)} €</span>
                             </div>
                             <div class="progress-bar-container" style="margin-top:0; height:6px;">
                                 <div class="progress-bar-fill" style="width:${kassePct}%; background:var(--accent-orange);"></div>
                             </div>
                         </div>
-                        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; margin-bottom:4px;">
-                                <span style="color:var(--accent); font-weight:700;">🛡️ Notfallkonto</span>
-                                <span class="sensitive-val" style="font-weight:800; color:var(--accent); font-size:0.75rem;">${nfVal.toFixed(2)} €</span>
+                        <div style="background:var(--card-bg); border:1px solid var(--border); border-radius:8px; padding:6px 8px; min-width:0;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; font-size:0.68rem; margin-bottom:4px;">
+                                <span style="color:var(--accent); font-weight:700; white-space:nowrap;">🛡️ Notfall</span>
+                                <span class="sensitive-val" style="font-weight:800; color:var(--accent); font-size:0.74rem; white-space:nowrap;">${nfVal.toFixed(2)} €</span>
                             </div>
                             <div class="progress-bar-container" style="margin-top:0; height:6px;">
                                 <div class="progress-bar-fill" style="width:${nfPct}%; background:var(--accent);"></div>
