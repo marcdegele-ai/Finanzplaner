@@ -836,6 +836,88 @@
                 <button class="btn-add" style="background: var(--accent-green); margin-top: 0;" onclick="importLineupFromJsonText()">Events importieren 📥</button>
             </details>
 
+            
+            <!-- GETRÄNKE- & SPEISEKARTEN (NUR TEXT, OHNE BILDER) -->
+            <div class="card" id="lineupMenuSection" style="border: 1.5px solid var(--accent-purple);">
+                <div class="card-title" style="color: var(--accent-purple);">
+                    <span>🍻 Getränke & Speisen (Textkarten)</span>
+                    <span id="menuItemsCountBadge" class="badge badge-kategorie">0 Einträge</span>
+                </div>
+                <div style="font-size: 0.72rem; color: var(--text-sub); margin-bottom: 8px;">
+                    Preise & Karten für Getränke 🍺 und Essen 🍔 pro Location – komplett als Text, ohne Bildspeicher & inkl. Cloud-Sync.
+                </div>
+
+                <div class="grid" style="gap: 6px; margin-bottom: 8px;">
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Location</label>
+                        <select id="menuLocationInput">
+                            <option value="Bierkönig">🍺 Bierkönig</option>
+                            <option value="Megapark">🌴 Megapark</option>
+                            <option value="Oberbayern">🍻 Oberbayern</option>
+                            <option value="MK Arena">🏰 MK Arena</option>
+                            <option value="Bamboleo">🎶 Bamboleo</option>
+                            <option value="Sonstige">📍 Sonstige Location</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Kategorie</label>
+                        <select id="menuCategoryInput">
+                            <option value="drink">🍺 Getränke</option>
+                            <option value="food">🍔 Essen</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Name / Artikel</label>
+                        <input type="text" id="menuItemNameInput" placeholder="z.B. 1L Vodka-Lemon / Currywurst" onkeydown="if(event.key==='Enter') saveMenuEntry()">
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <label>Preis (€)</label>
+                        <input type="number" step="0.01" min="0" id="menuItemPriceInput" placeholder="z.B. 18.00" onkeydown="if(event.key==='Enter') saveMenuEntry()">
+                    </div>
+                    <div class="input-group full" style="margin-bottom:0;">
+                        <label>Notiz / Größe / Info (optional)</label>
+                        <input type="text" id="menuItemNoteInput" placeholder="z.B. inkl. Strohhalme, Happy Hour, mit Pommes..." onkeydown="if(event.key==='Enter') saveMenuEntry()">
+                    </div>
+                </div>
+                <button class="btn-add" style="background: var(--accent-purple); margin-bottom: 10px;" onclick="saveMenuEntry()">Eintrag zur Karte hinzufügen ➕</button>
+
+                <details style="margin-bottom: 10px; background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;">
+                    <summary style="font-size: 0.78rem; color: var(--accent-purple);">📋 Karten-Text / JSON direkt importieren</summary>
+                    <div style="font-size: 0.68rem; color: var(--text-sub); margin-bottom: 6px;">
+                        Füge JSON (<code>{"menuItems": [...]}</code>) oder einfache Textzeilen im Format <code>Location | Getränke/Essen | Name | Preis | Notiz</code> ein:
+                    </div>
+                    <textarea id="menuJsonPasteInput" rows="3" placeholder="Bierkönig | Getränke | San Miguel 0,5L | 6.50 | Vom Fass&#10;Bierkönig | Essen | Currywurst Pommes | 12.90 | Schinkenstraße" style="font-family: monospace; font-size: 0.73rem; margin-bottom: 6px;"></textarea>
+                    <button class="btn-secondary" style="background: var(--accent-purple); color: #fff; border: none; width: 100%; font-weight: bold;" onclick="importMenuFromText()">Karte importieren 📥</button>
+                </details>
+
+                <div class="grid" style="gap: 6px; margin-bottom: 8px;">
+                    <div class="input-group" style="margin-bottom:0;">
+                        <select id="menuFilterLocation" onchange="renderMenuList()">
+                            <option value="">Alle Locations</option>
+                            <option value="Bierkönig">🍺 Bierkönig</option>
+                            <option value="Megapark">🌴 Megapark</option>
+                            <option value="Oberbayern">🍻 Oberbayern</option>
+                            <option value="MK Arena">🏰 MK Arena</option>
+                            <option value="Bamboleo">🎶 Bamboleo</option>
+                            <option value="Sonstige">📍 Sonstige Location</option>
+                        </select>
+                    </div>
+                    <div class="input-group" style="margin-bottom:0;">
+                        <select id="menuFilterCategory" onchange="renderMenuList()">
+                            <option value="">Getränke & Essen</option>
+                            <option value="drink">🍺 Nur Getränke</option>
+                            <option value="food">🍔 Nur Essen</option>
+                        </select>
+                    </div>
+                    <div class="input-group full" style="margin-bottom:0; display:flex; gap:4px;">
+                        <input type="text" id="menuSearchInput" placeholder="🔍 Getränk, Essen oder Preis suchen..." oninput="renderMenuList()">
+                        <button type="button" class="btn-secondary" title="Karten-Filter zurücksetzen" onclick="resetMenuFilters()">✖️</button>
+                    </div>
+                </div>
+
+                <div class="history-list" id="lineupMenuList"></div>
+            </div>
+
             <div class="card">
                 <div class="card-title">
                     <span>🗓️ Fahrplan (Chronologisch + Nacht-Logik 🌙)</span>
@@ -1389,6 +1471,9 @@
 
         let lineupEvents = [];
         try { lineupEvents = JSON.parse(localStorage.getItem('finanz_lineup_local')) || []; } catch(e) {}
+
+        let menuItems = [];
+        try { menuItems = JSON.parse(localStorage.getItem('finanz_menu_local')) || []; } catch(e) {}
 
         let geminiApiKey = localStorage.getItem('finanz_gemini_api_key') || '';
 
@@ -2248,6 +2333,202 @@ Regeln:
             }
         }
 
+        function normalizeMenuCategory(cat) {
+            const c = String(cat || '').toLowerCase().trim();
+            if (c === 'food' || c.includes('essen') || c.includes('speise') || c.includes('burger') || c.includes('wurst')) return 'food';
+            return 'drink';
+        }
+
+        function mergeMenuItemsDeduplicated(incoming) {
+            let added = 0;
+            (incoming || []).forEach(item => {
+                const name = String(item.name || '').trim();
+                const location = String(item.location || 'Bierkönig').trim() || 'Bierkönig';
+                const category = normalizeMenuCategory(item.category);
+                const rawPrice = String(item.price ?? '').replace(',', '.').replace(/[^0-9.]/g, '');
+                const price = parseFloat(rawPrice);
+                const note = String(item.note || '').trim();
+                if (!name) return;
+                const exists = menuItems.some(m =>
+                    m.location.toLowerCase() === location.toLowerCase() &&
+                    m.category === category &&
+                    m.name.toLowerCase() === name.toLowerCase() &&
+                    Number(m.price || 0) === (isNaN(price) ? 0 : price)
+                );
+                if (!exists) {
+                    menuItems.push({
+                        id: item.id || (Date.now() + Math.random()),
+                        location,
+                        category,
+                        name,
+                        price: isNaN(price) ? 0 : Math.round(price * 100) / 100,
+                        note
+                    });
+                    added++;
+                }
+            });
+            return added;
+        }
+
+        function saveMenuEntry() {
+            const location = document.getElementById('menuLocationInput')?.value || 'Bierkönig';
+            const category = document.getElementById('menuCategoryInput')?.value || 'drink';
+            const name = (document.getElementById('menuItemNameInput')?.value || '').trim();
+            const priceVal = parseFloat(String(document.getElementById('menuItemPriceInput')?.value || '0').replace(',', '.'));
+            const note = (document.getElementById('menuItemNoteInput')?.value || '').trim();
+
+            if (!name) return alert('Bitte einen Namen für das Getränk oder Essen eingeben!');
+
+            mergeMenuItemsDeduplicated([{
+                location,
+                category,
+                name,
+                price: isNaN(priceVal) ? 0 : priceVal,
+                note
+            }]);
+
+            document.getElementById('menuItemNameInput').value = '';
+            document.getElementById('menuItemPriceInput').value = '';
+            document.getElementById('menuItemNoteInput').value = '';
+
+            saveLocally('menu');
+            renderMenuList();
+            showToast('Karten-Eintrag gespeichert! 🍻');
+        }
+
+        function importMenuFromText() {
+            const ta = document.getElementById('menuJsonPasteInput');
+            if (!ta) return;
+            const raw = ta.value.trim();
+            if (!raw) return alert('Bitte zuerst JSON oder Textzeilen einfügen!');
+
+            try {
+                const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+                if (cleaned.startsWith('{') || cleaned.startsWith('[')) {
+                    const parsed = JSON.parse(cleaned);
+                    const arr = Array.isArray(parsed) ? parsed : (parsed.menuItems || parsed.items || []);
+                    if (!Array.isArray(arr) || arr.length === 0) return alert('Keine gültigen Karten-Einträge im JSON gefunden.');
+                    const added = mergeMenuItemsDeduplicated(arr);
+                    ta.value = '';
+                    saveLocally('menu');
+                    renderMenuList();
+                    alert(`✅ ${added} Karten-Einträge importiert!`);
+                    return;
+                }
+            } catch (e) {}
+
+            const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+            const parsedLines = [];
+            lines.forEach(line => {
+                const parts = line.split('|').map(p => p.trim());
+                if (parts.length >= 3) {
+                    parsedLines.push({
+                        location: parts[0] || 'Bierkönig',
+                        category: parts[1] || 'drink',
+                        name: parts[2] || '',
+                        price: parts[3] || 0,
+                        note: parts.slice(4).join(' | ')
+                    });
+                } else {
+                    const priceMatch = line.match(/(\d+[,.]\d{1,2})\s*€?/);
+                    const price = priceMatch ? parseFloat(priceMatch[1].replace(',', '.')) : 0;
+                    const name = priceMatch ? line.replace(priceMatch[0], '').replace(/[-–:|]+$/, '').trim() : line;
+                    if (name) {
+                        parsedLines.push({
+                            location: document.getElementById('menuLocationInput')?.value || 'Bierkönig',
+                            category: document.getElementById('menuCategoryInput')?.value || 'drink',
+                            name,
+                            price,
+                            note: ''
+                        });
+                    }
+                }
+            });
+
+            if (parsedLines.length === 0) return alert('Konnte keine Einträge erkennen.');
+            const added = mergeMenuItemsDeduplicated(parsedLines);
+            ta.value = '';
+            saveLocally('menu');
+            renderMenuList();
+            alert(`✅ ${added} Karten-Einträge importiert!`);
+        }
+
+        function deleteMenuEntry(id) {
+            if (confirm('Eintrag von der Karte löschen?')) {
+                menuItems = menuItems.filter(m => m.id !== id);
+                saveLocally('menu');
+                renderMenuList();
+            }
+        }
+
+        function resetMenuFilters() {
+            const loc = document.getElementById('menuFilterLocation');
+            const cat = document.getElementById('menuFilterCategory');
+            const srch = document.getElementById('menuSearchInput');
+            if (loc) loc.value = '';
+            if (cat) cat.value = '';
+            if (srch) srch.value = '';
+            renderMenuList();
+        }
+
+        function renderMenuList() {
+            const list = document.getElementById('lineupMenuList');
+            const badge = document.getElementById('menuItemsCountBadge');
+            if (!list) return;
+            if (badge) badge.innerText = `${menuItems.length} ${menuItems.length === 1 ? 'Eintrag' : 'Einträge'}`;
+
+            const locSel = document.getElementById('menuFilterLocation');
+            if (locSel) {
+                const existingVals = new Set(Array.from(locSel.options).map(o => o.value));
+                menuItems.forEach(m => {
+                    if (m.location && !existingVals.has(m.location)) {
+                        existingVals.add(m.location);
+                        locSel.add(new Option(m.location, m.location));
+                    }
+                });
+            }
+
+            const filterLoc = locSel?.value || '';
+            const filterCat = document.getElementById('menuFilterCategory')?.value || '';
+            const searchVal = (document.getElementById('menuSearchInput')?.value || '').toLowerCase().trim();
+
+            const filtered = menuItems.filter(m => {
+                if (filterLoc && m.location !== filterLoc) return false;
+                if (filterCat && m.category !== filterCat) return false;
+                if (searchVal) {
+                    const hay = `${m.name} ${m.note || ''} ${m.location} ${m.price}`.toLowerCase();
+                    if (!hay.includes(searchVal)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div style="text-align:center; color:var(--text-sub); font-size:0.75rem; padding:10px;">Noch keine Getränke- oder Speise-Einträge vorhanden.</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(m => {
+                const isFood = m.category === 'food';
+                const catIcon = isFood ? '🍔 Essen' : '🍺 Getränk';
+                const priceStr = (parseFloat(m.price) || 0).toFixed(2).replace('.', ',') + ' €';
+                return `
+                    <div class="history-item">
+                        <div>
+                            <div class="history-date">${escapeHtml(m.name)} <span class="badge badge-kategorie">${catIcon}</span></div>
+                            <div class="history-sub">
+                                <span class="badge ${getLocationBadgeClass(m.location)}">${escapeHtml(m.location)}</span>
+                                ${m.note ? `<span style="margin-left:4px;">• ${escapeHtml(m.note)}</span>` : ''}
+                            </div>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <strong class="val-highlight" style="font-size:0.88rem; white-space:nowrap;">${priceStr}</strong>
+                            <span style="cursor:pointer; color:var(--accent-red); font-size:0.9rem;" title="Löschen" onclick="deleteMenuEntry(${m.id})">🗑️</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         // ==========================================
         // DOKUMENTE / ABRECHNUNGEN FUNKTIONEN
         // ==========================================
@@ -2752,6 +3033,7 @@ Regeln:
             updateSafetySnapshotBtn();
                 }
                 if (shouldSave('lineup')) localStorage.setItem('finanz_lineup_local', JSON.stringify(lineupEvents));
+                if (shouldSave('menu')) localStorage.setItem('finanz_menu_local', JSON.stringify(menuItems));
                 if (shouldSave('apiKey')) localStorage.setItem('finanz_gemini_api_key', geminiApiKey);
                 localStorage.setItem('finanz_default_savings_goal', defaultSavingsGoalId || 'sparkonto_main');
 
@@ -2807,7 +3089,7 @@ Regeln:
             if (!cloudConfig.url) { if (!isBackground) openCloudModal(); return; }
             if (!entries || Object.keys(entries).length === 0) return;
             updateCloudStatusLabel('syncing');
-            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
+            const payload = { appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, menuItems, geminiApiKey, defaultSavingsGoalId, lastUpdated: new Date().toISOString() };
             try {
                 let headers = { "Content-Type": "application/json" };
                 if (cloudConfig.key) { 
@@ -2852,6 +3134,7 @@ Regeln:
                         if(remoteData.debtOverrides) debtOverrides = remoteData.debtOverrides;
                         if(remoteData.dsstevDocs) dsstevDocs = remoteData.dsstevDocs;
                         if(remoteData.lineupEvents) lineupEvents = remoteData.lineupEvents;
+                        if(remoteData.menuItems) { menuItems = remoteData.menuItems; renderMenuList(); }
                         if(remoteData.geminiApiKey) { geminiApiKey = remoteData.geminiApiKey; updateGeminiKeyUI(); }
                         if(remoteData.defaultSavingsGoalId) { defaultSavingsGoalId = remoteData.defaultSavingsGoalId; }
                         
@@ -2954,7 +3237,7 @@ Regeln:
         }
 
         function exportBackupJSON() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, geminiApiKey, defaultSavingsGoalId }, null, 2));
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ appVersion: APP_VERSION, entries, goals, transfersList, urlaubeList, activeUrlaubGoalId, cashBreakdown, haushaltItems, debtOverrides, dsstevDocs, lineupEvents, menuItems, geminiApiKey, defaultSavingsGoalId }, null, 2));
             const dl = document.createElement('a'); dl.setAttribute("href", dataStr); dl.setAttribute("download", `Finanzplan_Backup.json`);
             document.body.appendChild(dl); dl.click(); dl.remove();
         }
@@ -2973,6 +3256,7 @@ Regeln:
                         if(p.debtOverrides) debtOverrides = p.debtOverrides;
                         if(p.dsstevDocs) dsstevDocs = p.dsstevDocs;
                         if(p.lineupEvents) lineupEvents = p.lineupEvents;
+                        if(p.menuItems) { menuItems = p.menuItems; renderMenuList(); }
                         if(p.geminiApiKey) { geminiApiKey = p.geminiApiKey; updateGeminiKeyUI(); }
                         if(p.defaultSavingsGoalId) { defaultSavingsGoalId = p.defaultSavingsGoalId; }
                         saveLocally(); alert('Import erfolgreich geladen! ✨'); loadMonthData(); renderHistory(); renderGoals(); renderHaushaltView(); renderJahresView(); checkUrlaubTabVisibility(); loadCashBreakdownToUI(); updateSubKontoDropdowns(); renderSchuldenView(); renderAbrechnungenDocs(); updateCalendarBudgetDisplay(); renderLineupView(); populateRestSplitDropdown();
@@ -3074,7 +3358,7 @@ Regeln:
             if(viewId === 'ziele-view') { renderGoals(); updateSubKontoDropdowns(); }
             if(viewId === 'dok-view') { renderAbrechnungenDocs(); updateStorageQuotaDisplay();
             updateSafetySnapshotBtn(); }
-            if(viewId === 'lineup-view') { renderLineupView(); updateGeminiKeyUI(); }
+            if(viewId === 'lineup-view') { renderLineupView(); renderMenuList(); updateGeminiKeyUI(); }
         }
 
         function getSelectedMonthKey() { return document.getElementById('monthInput').value || getAnchorCurrentMonthKey(); }
