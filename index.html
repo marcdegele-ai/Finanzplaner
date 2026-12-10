@@ -352,6 +352,42 @@
             transform: translateX(-50%) translateY(0);
         }
 
+        /* ---------------- Mobil: Urlaubs-Plan kompakt ----------------
+           Die Tages-Umschläge sollen auf dem Handy möglichst komplett
+           auf einen Blick sichtbar sein: engere Abstände, flachere
+           Zeilen und eine Tabelle, die ohne horizontales Scrollen
+           vollständig in die Bildschirmbreite passt. */
+        @media (max-width: 767px) {
+            #urlaub-view .card { padding: 12px; }
+            #urlaub-view .card-title { margin-bottom: 8px; }
+
+            #urlaubTagesCard .kpi-grid { gap: 6px; margin-bottom: 8px !important; }
+            #urlaubTagesCard .kpi-card { padding: 8px 10px; border-radius: 10px; }
+            #urlaubTagesCard .kpi-label { font-size: 0.72rem; margin-bottom: 2px; line-height: 1.3; }
+
+            #urlaubTagesCard .table-wrapper { overflow-x: visible; }
+            #urlaubTagesCard .month-table { min-width: 0; table-layout: fixed; font-size: 0.75rem; }
+            #urlaubTagesCard .month-table th,
+            #urlaubTagesCard .month-table td { padding: 5px 4px; vertical-align: middle; }
+            #urlaubTagesCard .month-table th { font-size: 0.7rem; line-height: 1.25; }
+            #urlaubTagesCard .month-table th:nth-child(1), #urlaubTagesCard .month-table td:nth-child(1) { width: 15%; }
+            #urlaubTagesCard .month-table th:nth-child(2), #urlaubTagesCard .month-table td:nth-child(2) { width: 16%; }
+            #urlaubTagesCard .month-table th:nth-child(3), #urlaubTagesCard .month-table td:nth-child(3) { width: 16%; }
+            #urlaubTagesCard .month-table th:nth-child(4), #urlaubTagesCard .month-table td:nth-child(4) { width: 17%; }
+            #urlaubTagesCard .month-table th:nth-child(5), #urlaubTagesCard .month-table td:nth-child(5) { width: 18%; }
+            #urlaubTagesCard .month-table th:nth-child(6), #urlaubTagesCard .month-table td:nth-child(6) { width: 18%; }
+            #urlaubTagesCard .month-table td:nth-child(2),
+            #urlaubTagesCard .month-table td:nth-child(4),
+            #urlaubTagesCard .month-table td:nth-child(6) { white-space: nowrap; }
+            #urlaubTagesCard .month-table input {
+                width: 100% !important;
+                min-height: 38px;
+                padding: 4px 5px !important;
+                font-size: 0.78rem !important;
+                text-align: center;
+            }
+        }
+
         /* ---------------- Desktop: sinnvolle Spalten ---------------- */
         @media (min-width: 1024px) {
             #mainAppContainer { max-width: 1060px; }
@@ -1072,7 +1108,7 @@
                     <div class="input-group"><label>Abreisetag Fix (€)</label><input type="number" id="uFixAbreiseTag" placeholder="z.B. 30" onchange="saveUrlaubConfigDynamic()"></div>
                 </div>
             </div>
-            <div class="card">
+            <div class="card" id="urlaubTagesCard">
                 <div class="card-title">Tages-Umschläge &amp; dynamische Anpassung</div>
                 <div class="kpi-grid" style="margin-bottom:10px;">
                     <div class="kpi-card">
